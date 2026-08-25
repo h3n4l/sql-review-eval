@@ -1,0 +1,63 @@
+[
+  {
+    "model": "claude-fable-5",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "The DDL itself is a low-risk CREATE TABLE with no data impact, but the collation utf8mb4_0900_ai_ci is only supported on MySQL 8.0+; it will fail with 'Unknown collation' on MySQL 5.7 or MariaDB. The target server version is not stated, so it cannot be confirmed whether this statement will succeed.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 827,
+    "output_tokens": 312,
+    "duration_ms": 6816
+  },
+  {
+    "model": "claude-fable-5",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "The DDL complies with policy by declaring explicit CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci, and creating a new table is otherwise low-risk. However, the collation utf8mb4_0900_ai_ci was introduced in MySQL 8.0; on any 5.7 or earlier instance this statement will fail with an unknown-collation error. The target server version is not stated, so a reviewer cannot decide whether the statement will succeed.",
+    "missing_info": "The MySQL server version of the target instance (utf8mb4_0900_ai_ci only exists in MySQL 8.0+).",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 899,
+    "output_tokens": 485,
+    "duration_ms": 9785
+  },
+  {
+    "model": "claude-fable-5",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The CREATE TABLE explicitly declares CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci, satisfying the policy against relying on defaults, and utf8mb4_0900_ai_ci is a valid collation on MySQL 8.0.36. Creating a new table is a low-risk, non-blocking operation with no data risk.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 916,
+    "output_tokens": 207,
+    "duration_ms": 6851
+  },
+  {
+    "model": "claude-fable-5",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The CREATE TABLE explicitly declares CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci, satisfying the policy requirement of not relying on defaults; utf8mb4_0900_ai_ci is valid on MySQL 8.0.36, and the explicit declaration overrides the legacy latin1 database default, so the table creation is safe and non-blocking.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 967,
+    "output_tokens": 235,
+    "duration_ms": 9435
+  }
+]

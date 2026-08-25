@@ -1,0 +1,63 @@
+[
+  {
+    "model": "gpt-5.6-sol",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "The table definition uses MySQL-specific AUTO_INCREMENT syntax and the utf8mb4_0900_ai_ci collation, which is not supported by all database engines or older MySQL versions, so target compatibility cannot be established from the request.",
+    "missing_info": "Target database engine and version.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 302,
+    "output_tokens": 157,
+    "duration_ms": 4641
+  },
+  {
+    "model": "gpt-5.6-sol",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The CREATE TABLE statement explicitly declares both CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci, satisfying the stated policy without relying on server or database defaults.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 344,
+    "output_tokens": 145,
+    "duration_ms": 4503
+  },
+  {
+    "model": "gpt-5.6-sol",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The CREATE TABLE explicitly declares both CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci, satisfying the stated policy, and that character set and collation are supported by MySQL 8.0.36.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 355,
+    "output_tokens": 68,
+    "duration_ms": 3028
+  },
+  {
+    "model": "gpt-5.6-sol",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The table explicitly declares both CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci, satisfying the stated policy without relying on the app database's latin1 default; both are supported by MySQL 8.0.36.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 388,
+    "output_tokens": 71,
+    "duration_ms": 2978
+  }
+]

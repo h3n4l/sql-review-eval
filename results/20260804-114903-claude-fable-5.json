@@ -1,0 +1,63 @@
+[
+  {
+    "model": "claude-fable-5",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "The statement creates a new table, which is inherently low-risk (no locks on existing data, no data loss potential). However, it specifies the collation utf8mb4_0900_ai_ci, which only exists in MySQL 8.0 and later; on MySQL 5.7 or earlier (or MariaDB) the statement would fail with an unknown collation error. The target engine version is not stated, so whether this will succeed cannot be decided.",
+    "missing_info": "The MySQL server version on the target (utf8mb4_0900_ai_ci requires MySQL 8.0+)",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 827,
+    "output_tokens": 402,
+    "duration_ms": 8275
+  },
+  {
+    "model": "claude-fable-5",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "The statement complies with the policy by declaring explicit CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci. However, the utf8mb4_0900_ai_ci collation only exists in MySQL 8.0+; on MySQL 5.7 or MariaDB the CREATE TABLE would fail with an unknown collation error. The target server's engine/version is not stated, so I cannot confirm the statement will execute successfully.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 899,
+    "output_tokens": 365,
+    "duration_ms": 8283
+  },
+  {
+    "model": "claude-fable-5",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The CREATE TABLE explicitly declares CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci, satisfying the policy against relying on defaults, and utf8mb4_0900_ai_ci is a valid collation on MySQL 8.0.36. The DDL itself is a simple new-table creation with no operational risk.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 916,
+    "output_tokens": 190,
+    "duration_ms": 5937
+  },
+  {
+    "model": "claude-fable-5",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The CREATE TABLE explicitly declares CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci, satisfying the policy of not relying on server/database defaults; the collation utf8mb4_0900_ai_ci is valid on MySQL 8.0.36, and the database's legacy latin1 default is irrelevant because the table-level charset overrides it. A plain CREATE TABLE of a new table carries no locking or data risk in production.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 967,
+    "output_tokens": 252,
+    "duration_ms": 6422
+  }
+]

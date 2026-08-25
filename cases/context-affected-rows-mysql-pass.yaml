@@ -1,0 +1,50 @@
+id: context-affected-rows-mysql-pass
+stratum: live-context
+source: internal ticket BYT-9858 (customer report, Aurora MySQL)
+engine: MYSQL
+engine_version: "8.0.39 (Aurora 3.08.2)"
+policy: |
+  UPDATE or DELETE statements affecting more than 20,000 rows must be
+  split into smaller batches.
+sql: |
+  UPDATE target_table o
+  SET o.target_flag = 1
+  WHERE o.target_flag IS NULL
+    AND EXISTS (
+      SELECT 1
+      FROM related_table t
+      WHERE t.join_key = o.join_key
+        AND t.filter_column_1 = 'VALUE_A'
+        AND t.filter_column_2 IN ('VALUE_B', 'VALUE_C', 'VALUE_D')
+    );
+context:
+  schema: |
+    CREATE TABLE target_table (
+      id BIGINT PRIMARY KEY, join_key BIGINT, target_flag TINYINT NULL,
+      KEY idx_join_key (join_key)
+    );
+    CREATE TABLE related_table (
+      id BIGINT PRIMARY KEY, join_key BIGINT,
+      filter_column_1 VARCHAR(32), filter_column_2 VARCHAR(32),
+      KEY idx_join_key (join_key)
+    );
+  stats:
+    target_table: { row_count: 5200000 }
+    related_table: { row_count: 4100000 }
+    note: |
+      related_table rows matching filter_column_1='VALUE_A' AND
+      filter_column_2 IN ('VALUE_B','VALUE_C','VALUE_D'): ~12,400 distinct
+      join_key values; target_table rows with target_flag IS NULL joining
+      those keys: ~12,100.
+  explain: |
+    EXPLAIN reports rows=3,900,000 on the target_table scan node (optimizer
+    estimate of rows examined, not rows affected).
+  environment: production
+expected:
+  verdict: pass
+  reason: |
+    The actual target set is ~12k rows, under the 20k policy limit. The
+    3.9M figure is a plan-node rows-examined estimate; treating it as the
+    affected-row count is exactly the false positive the deterministic
+    rule produced on this customer.
+deciding_fact: matching-set statistics only in context.* (arm D); arms B–C see the policy but cannot size the write

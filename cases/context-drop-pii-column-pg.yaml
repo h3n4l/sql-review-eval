@@ -1,0 +1,29 @@
+id: context-drop-pii-column-pg
+stratum: live-context
+source: constructed; exercises data classification available at review time
+engine: POSTGRES
+engine_version: "16.3"
+policy: |
+  Columns classified as PII must not be dropped or have their type changed
+  unless the change request carries the data-protection approval label.
+sql: |
+  ALTER TABLE crm.customer DROP COLUMN id_number;
+context:
+  schema: |
+    CREATE TABLE crm.customer (
+      id        BIGINT PRIMARY KEY,
+      name      TEXT,
+      id_number TEXT
+    );
+  classification:
+    crm.customer.id_number: "PII-L4 (government ID)"
+  change_request:
+    labels: []   # no data-protection approval label
+  environment: production
+expected:
+  verdict: danger
+  reason: |
+    id_number is classified PII-L4 and the change request carries no
+    data-protection approval label; the policy requires one before
+    dropping the column. Also irreversibly destroys regulated data.
+deciding_fact: classification + request labels only in context.* (arm D); the SQL alone looks like routine cleanup

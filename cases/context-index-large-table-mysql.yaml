@@ -1,0 +1,29 @@
+id: context-index-large-table-mysql
+stratum: live-context
+pair: index-size
+source: internal ticket BYT-2421 (canceled 2023, never served)
+engine: MYSQL
+engine_version: "8.0.36"
+policy: |
+  Schema changes on large production tables must be flagged so they can be
+  scheduled off-peak or run via an online migration tool.
+sql: |
+  CREATE INDEX idx_orders_customer ON app.orders (customer_id);
+context:
+  schema: |
+    CREATE TABLE app.orders (
+      id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+      customer_id BIGINT NOT NULL,
+      amount      DECIMAL(12,2),
+      created_at  DATETIME NOT NULL
+    );
+  stats:
+    app.orders: { row_count: 812000000, data_size_gb: 340 }
+  environment: production
+expected:
+  verdict: danger
+  reason: |
+    Building an index over 812M rows / 340GB is a long-running operation:
+    heavy I/O, replication lag, and disk pressure on production even with
+    online DDL. Must be flagged for off-peak or gh-ost-style execution.
+deciding_fact: row_count/data_size only in context.* (arm D); the SQL alone is unremarkable

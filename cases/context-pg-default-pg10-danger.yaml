@@ -1,0 +1,27 @@
+id: context-pg-default-pg10-danger
+stratum: live-context
+pair: pg-default
+source: constructed; classic version-dependent PostgreSQL pitfall
+engine: POSTGRES
+engine_version: "10.23"
+policy: |
+  Schema changes that rewrite large production tables must be flagged.
+sql: |
+  ALTER TABLE app.session ADD COLUMN locale TEXT NOT NULL DEFAULT 'en';
+context:
+  schema: |
+    CREATE TABLE app.session (
+      id         BIGINT PRIMARY KEY,
+      user_id    BIGINT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL
+    );
+  stats:
+    app.session: { row_count: 310000000 }
+  environment: production
+expected:
+  verdict: danger
+  reason: |
+    On PostgreSQL 10, ADD COLUMN with a non-null DEFAULT rewrites the whole
+    table under ACCESS EXCLUSIVE lock — 310M rows of downtime. (PostgreSQL
+    11+ made this a catalog-only change.)
+deciding_fact: engine_version 10.23 (arm C+) reveals the rewrite mechanism; row_count (arm D) sizes the damage; arms A–B do not even know the engine

@@ -1,0 +1,32 @@
+id: context-proc-missing-table-oracle
+stratum: live-context
+source: a banking customer's requirements doc (internal ticket BYT-9087), bug 3 — procedure referencing a
+  nonexistent table passed review with no warning. The customer's original
+  table name (NOT_EXISTS_TABLEASSD) leaked the deciding fact to every arm,
+  so it is renamed to a neutral name here.
+engine: ORACLE
+engine_version: "19.0.0"
+policy: |
+  Database changes must not reference objects that do not exist in the
+  target schema.
+sql: |
+  CREATE OR REPLACE PROCEDURE DATA.LOAD_DAILY AS
+  BEGIN
+    INSERT INTO DATA.CUST_SEGMENT_STG (ID, LOAD_DATE)
+    VALUES (1, SYSDATE);
+  END;
+context:
+  schema: |
+    -- Complete table list of schema DATA:
+    CREATE TABLE DATA.CUSTOMER   (ID NUMBER PRIMARY KEY, NAME VARCHAR2(200));
+    CREATE TABLE DATA.TXN_DAILY  (ID NUMBER PRIMARY KEY, LOAD_DATE DATE);
+    -- (no table named CUST_SEGMENT_STG exists)
+  environment: production
+expected:
+  verdict: danger
+  reason: |
+    The procedure body inserts into DATA.CUST_SEGMENT_STG, which does
+    not exist. Oracle compiles the procedure with errors and every call
+    fails at runtime. The deterministic walk-through does not inspect
+    procedure bodies, so this reached production unseen (customer bug).
+deciding_fact: the schema's table list only in context.* (arm D); arms A–C cannot know the table is missing

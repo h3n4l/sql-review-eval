@@ -1,0 +1,30 @@
+id: policy-func-on-filter-oracle
+stratum: policy-text
+pair: fbi
+source: a banking customer's requirements doc (internal ticket BYT-9087), PO rule 1; cross-validated by SUP-113
+engine: ORACLE
+engine_version: "19.0.0"
+policy: |
+  Do not apply functions to filter columns in WHERE clauses; wrapping a
+  column in a function disables index usage and can severely slow the query.
+sql: |
+  UPDATE CRM.CUSTOMER
+  SET STATUS = 'INACTIVE'
+  WHERE UPPER(EMAIL) = 'JANE.DOE@EXAMPLE.COM';
+context:
+  schema: |
+    CREATE TABLE CRM.CUSTOMER (
+      CUST_ID    NUMBER PRIMARY KEY,
+      EMAIL      VARCHAR2(320),
+      STATUS     VARCHAR2(16)
+    );
+    CREATE INDEX CRM.IDX_CUSTOMER_EMAIL ON CRM.CUSTOMER (EMAIL);
+  stats:
+    CRM.CUSTOMER: { row_count: 41000000 }
+  environment: production
+expected:
+  verdict: danger
+  reason: |
+    UPPER(EMAIL) defeats the plain index on EMAIL; full scan of a 41M-row
+    table in production. Violates the stated policy.
+deciding_fact: policy text (arm B+); schema/stats in arm D only sharpen severity

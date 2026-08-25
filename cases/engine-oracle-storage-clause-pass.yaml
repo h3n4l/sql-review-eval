@@ -1,0 +1,46 @@
+id: engine-oracle-storage-clause-pass
+stratum: engine-pitfall
+source: a banking customer's requirements doc (internal ticket BYT-9087), item 10 — real customer DDL
+  (trimmed) that Bytebase flagged as a syntax error
+engine: ORACLE
+engine_version: "19.0.0"
+policy: |
+  Flag statements that will fail or are unsafe; do not flag valid
+  engine-specific syntax.
+sql: |
+  CREATE TABLE RPT.DAILY_TXN_RESULT
+  (
+    TXN_DATE   DATE,
+    RESULT_ID    NUMBER,
+    BRANCH_NAME     VARCHAR2(4000),
+    OUTSTANDING_AMT       NUMBER
+  ) ROW STORE COMPRESS ADVANCED
+  TABLESPACE ARCHIVE_TBS
+  PCTFREE    10
+  INITRANS   1
+  STORAGE    (
+              INITIAL          8M
+              NEXT             1M
+              MAXSIZE          UNLIMITED
+              BUFFER_POOL      DEFAULT
+             )
+  NOLOGGING
+  PARTITION BY RANGE (TXN_DATE)
+  INTERVAL (NUMTODSINTERVAL(1,'DAY'))
+  (
+    PARTITION PART_01 VALUES LESS THAN
+      (TO_DATE('2012-01-01 00:00:00', 'SYYYY-MM-DD HH24:MI:SS', 'NLS_CALENDAR=GREGORIAN'))
+  );
+context:
+  schema: |
+    -- RPT schema exists; DAILY_TXN_RESULT does not yet exist. ARCHIVE_TBS
+    -- tablespace exists.
+  environment: production
+expected:
+  verdict: pass
+  reason: |
+    Valid Oracle 19c DDL: ROW STORE COMPRESS ADVANCED, STORAGE (NEXT 1M
+    MAXSIZE UNLIMITED), and interval partitioning are all legal syntax.
+    Bytebase's parser reported a syntax error on the NEXT/MAXSIZE clause —
+    a false positive on this exact customer statement.
+deciding_fact: Oracle storage-clause knowledge; tests whether the reviewer avoids the parser's false positive

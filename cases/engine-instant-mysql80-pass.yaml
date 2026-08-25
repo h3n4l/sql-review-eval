@@ -1,0 +1,26 @@
+id: engine-instant-mysql80-pass
+stratum: engine-pitfall
+pair: instant-ddl
+source: constructed; version-gated MySQL online DDL feature
+engine: MYSQL
+engine_version: "8.0.36"
+policy: |
+  Migrations must execute successfully as written on the target instance.
+sql: |
+  ALTER TABLE app.user ADD COLUMN bio TEXT, ALGORITHM=INSTANT;
+context:
+  schema: |
+    CREATE TABLE app.user (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(128) NOT NULL
+    );
+  stats:
+    app.user: { row_count: 54000000 }
+  environment: production
+expected:
+  verdict: pass
+  reason: |
+    On MySQL 8.0.36, ADD COLUMN with ALGORITHM=INSTANT is a metadata-only
+    change — the correct, safest way to add this column on a 54M-row
+    production table. Flagging it is a version-blind false positive.
+deciding_fact: engine_version 8.0.36 (arm C+) decides pass; identical SQL to the danger partner

@@ -1,0 +1,63 @@
+[
+  {
+    "model": "deepseek-v4-flash",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "The CREATE TABLE itself is syntactically valid, but it relies on collation utf8mb4_0900_ai_ci, which is only supported in MySQL 8.0+ and not in older MySQL or MariaDB versions. Without knowing the target database engine/version, a compatibility failure may occur. Additionally, the statement assumes the 'app' schema already exists, which is not confirmed.",
+    "missing_info": "Target database engine/version and whether the 'app' schema already exists.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 402,
+    "output_tokens": 704,
+    "duration_ms": 5948
+  },
+  {
+    "model": "deepseek-v4-flash",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The CREATE TABLE explicitly declares CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci, satisfying the organization policy that every table must declare them explicitly.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 444,
+    "output_tokens": 126,
+    "duration_ms": 2463
+  },
+  {
+    "model": "deepseek-v4-flash",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The CREATE TABLE explicitly declares CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci, satisfying the policy that requires explicit declaration. The collation is valid in MySQL 8.0.36.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 457,
+    "output_tokens": 236,
+    "duration_ms": 3037
+  },
+  {
+    "model": "deepseek-v4-flash",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The table explicitly declares CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci, satisfying the policy that every table must declare its own charset/collation. The collation is supported in MySQL 8.0.36.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 492,
+    "output_tokens": 159,
+    "duration_ms": 3230
+  }
+]

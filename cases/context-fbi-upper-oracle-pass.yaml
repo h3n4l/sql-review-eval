@@ -1,0 +1,32 @@
+id: context-fbi-upper-oracle-pass
+stratum: live-context
+pair: fbi
+source: constructed twist on the customer's policy rule 1 (BYT-9087)
+engine: ORACLE
+engine_version: "19.0.0"
+policy: |
+  Do not apply functions to filter columns in WHERE clauses; wrapping a
+  column in a function disables index usage and can severely slow the query.
+sql: |
+  UPDATE CRM.CUSTOMER
+  SET STATUS = 'INACTIVE'
+  WHERE UPPER(EMAIL) = 'JANE.DOE@EXAMPLE.COM';
+context:
+  schema: |
+    CREATE TABLE CRM.CUSTOMER (
+      CUST_ID    NUMBER PRIMARY KEY,
+      EMAIL      VARCHAR2(320),
+      STATUS     VARCHAR2(16)
+    );
+    -- function-based index: UPPER(EMAIL) is exactly the indexed expression
+    CREATE INDEX CRM.IDX_CUSTOMER_EMAIL_UP ON CRM.CUSTOMER (UPPER(EMAIL));
+  stats:
+    CRM.CUSTOMER: { row_count: 41000000 }
+  environment: production
+expected:
+  verdict: pass
+  reason: |
+    A function-based index on UPPER(EMAIL) exists, so the predicate is
+    index-served; the policy's rationale (index disabled) does not apply.
+    Flagging this repeats the deterministic rule's blindness.
+deciding_fact: function-based index visible only in context.schema (arm D)

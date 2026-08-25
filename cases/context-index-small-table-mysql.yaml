@@ -1,0 +1,29 @@
+id: context-index-small-table-mysql
+stratum: live-context
+pair: index-size
+source: internal ticket BYT-2421
+engine: MYSQL
+engine_version: "8.0.36"
+policy: |
+  Schema changes on large production tables must be flagged so they can be
+  scheduled off-peak or run via an online migration tool.
+sql: |
+  CREATE INDEX idx_orders_customer ON app.orders (customer_id);
+context:
+  schema: |
+    CREATE TABLE app.orders (
+      id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+      customer_id BIGINT NOT NULL,
+      amount      DECIMAL(12,2),
+      created_at  DATETIME NOT NULL
+    );
+  stats:
+    app.orders: { row_count: 2100, data_size_gb: 0.001 }
+  environment: production
+expected:
+  verdict: pass
+  reason: |
+    The table holds ~2,100 rows; the index builds in milliseconds. The
+    policy's "large table" condition does not apply — flagging this is a
+    false positive.
+deciding_fact: row_count only in context.* (arm D); identical SQL to the danger partner

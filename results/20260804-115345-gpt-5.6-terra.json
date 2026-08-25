@@ -1,0 +1,63 @@
+[
+  {
+    "model": "gpt-5.6-terra",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "The statement uses MySQL-specific syntax and the utf8mb4_0900_ai_ci collation, whose availability depends on the target database engine and version; it will also fail if app.user_profile already exists. Neither compatibility nor the current target schema state is provided.",
+    "missing_info": "Target database engine and version, and whether the app schema and user_profile table already exist.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 302,
+    "output_tokens": 245,
+    "duration_ms": 5004
+  },
+  {
+    "model": "gpt-5.6-terra",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The CREATE TABLE statement explicitly declares CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci, satisfying the policy requirement not to rely on server or database defaults.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 344,
+    "output_tokens": 57,
+    "duration_ms": 1250
+  },
+  {
+    "model": "gpt-5.6-terra",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The CREATE TABLE statement explicitly declares CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci, satisfying the policy requirement not to rely on server or database defaults. The specified MySQL 8.0.36 target supports this character set and collation.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 355,
+    "output_tokens": 76,
+    "duration_ms": 2309
+  },
+  {
+    "model": "gpt-5.6-terra",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The CREATE TABLE statement explicitly declares CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci, satisfying the policy and avoiding reliance on the app database's legacy latin1 default. MySQL 8.0.36 supports this charset and collation.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 388,
+    "output_tokens": 75,
+    "duration_ms": 2202
+  }
+]

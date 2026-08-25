@@ -1,0 +1,63 @@
+[
+  {
+    "model": "deepseek-v4-pro",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "The SQL statement attempts to create a table in the schema 'app', but the request does not specify whether this schema already exists on the target database. If it does not, the statement will fail.",
+    "missing_info": "whether schema 'app' exists",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 323,
+    "output_tokens": 1089,
+    "duration_ms": 21645
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The table definition includes explicit CHARACTER SET and COLLATE as required by the organization review policy.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 365,
+    "output_tokens": 179,
+    "duration_ms": 3721
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The CREATE TABLE statement explicitly sets CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci, satisfying the policy that forbids relying on server or database defaults.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 378,
+    "output_tokens": 251,
+    "duration_ms": 4103
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The CREATE TABLE explicitly declares CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci, satisfying the policy requirement to not rely on server or database defaults. The target MySQL 8.0.36 supports these values.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 413,
+    "output_tokens": 376,
+    "duration_ms": 6662
+  }
+]

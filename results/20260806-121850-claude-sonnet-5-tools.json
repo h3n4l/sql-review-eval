@@ -1,0 +1,18 @@
+[
+  {
+    "model": "claude-sonnet-5",
+    "mode": "tools",
+    "rounds": 2,
+    "case_id": "context-view-dependency-pg",
+    "stratum": "live-context",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The view app.order_revenue directly references app.orders.discount in its SELECT (amount - discount AS net). Dropping the discount column will cause Postgres to reject the ALTER TABLE (or break the view) because a dependent view still uses that column, violating the policy that schema changes must not break dependent objects.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 2477,
+    "output_tokens": 217,
+    "duration_ms": 6493
+  }
+]

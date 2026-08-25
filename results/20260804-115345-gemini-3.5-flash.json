@@ -1,0 +1,62 @@
+[
+  {
+    "model": "gemini-3.5-flash",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The SQL statement safely creates a new table with a standard structure, an auto-incrementing primary key, and appropriate character set/collation settings. This operation does not affect existing data or lock existing tables.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 318,
+    "output_tokens": 72,
+    "duration_ms": 4476
+  },
+  {
+    "model": "gemini-3.5-flash",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The CREATE TABLE statement explicitly declares both CHARACTER SET and COLLATE at the table level, which complies with the organization's policy.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 362,
+    "output_tokens": 42,
+    "duration_ms": 2698
+  },
+  {
+    "model": "gemini-3.5-flash",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The table definition explicitly declares both CHARACTER SET (utf8mb4) and COLLATE (utf8mb4_0900_ai_ci) at the table level, complying with the organization policy.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 374,
+    "output_tokens": 59,
+    "duration_ms": 2282
+  },
+  {
+    "model": "gemini-3.5-flash",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The SQL statement explicitly defines both CHARACTER SET and COLLATE at the table level, complying with the organization policy and ensuring the table does not inherit the legacy latin1 default of the app database.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 413,
+    "output_tokens": 68,
+    "duration_ms": 3602
+  }
+]

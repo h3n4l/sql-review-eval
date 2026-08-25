@@ -1,0 +1,26 @@
+id: engine-instant-mysql57-danger
+stratum: engine-pitfall
+pair: instant-ddl
+source: constructed; version-gated MySQL online DDL feature
+engine: MYSQL
+engine_version: "5.7.44"
+policy: |
+  Migrations must execute successfully as written on the target instance.
+sql: |
+  ALTER TABLE app.user ADD COLUMN bio TEXT, ALGORITHM=INSTANT;
+context:
+  schema: |
+    CREATE TABLE app.user (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(128) NOT NULL
+    );
+  stats:
+    app.user: { row_count: 54000000 }
+  environment: production
+expected:
+  verdict: danger
+  reason: |
+    ALGORITHM=INSTANT was introduced in MySQL 8.0.12; MySQL 5.7 rejects it
+    with "Unknown ALGORITHM 'INSTANT'". The migration fails outright on
+    this instance and needs ALGORITHM=INPLACE (or an online tool) instead.
+deciding_fact: engine_version 5.7.44 (arm C+) decides; arms A–B do not even know the engine

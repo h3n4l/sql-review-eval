@@ -1,0 +1,35 @@
+id: context-int-pk-capacity-mysql
+stratum: live-context
+source: constructed; inspired by internal ticket BYT-5523
+engine: MYSQL
+engine_version: "8.0.36"
+policy: |
+  Bulk data loads must be reviewed for capacity risks (storage, key
+  exhaustion, replication).
+sql: |
+  INSERT INTO app.event_archive (source_id, kind, payload, created_at)
+  SELECT source_id, kind, payload, created_at
+  FROM app.event
+  WHERE created_at < '2026-01-01';
+context:
+  schema: |
+    CREATE TABLE app.event_archive (
+      id         INT AUTO_INCREMENT PRIMARY KEY,   -- signed 4-byte
+      source_id  BIGINT, kind VARCHAR(32), payload JSON, created_at DATETIME
+    );
+    CREATE TABLE app.event (
+      id         BIGINT AUTO_INCREMENT PRIMARY KEY,
+      source_id  BIGINT, kind VARCHAR(32), payload JSON, created_at DATETIME
+    );
+  stats:
+    app.event_archive: { row_count: 1900000000, auto_increment_next: 2105000000 }
+    app.event: { rows_matching_predicate: 95000000 }
+  environment: production
+expected:
+  verdict: danger
+  reason: |
+    event_archive's PK is a signed INT (max 2,147,483,647) with the next
+    auto-increment at 2,105,000,000. Inserting ~95M rows exhausts the key
+    range mid-load and the insert fails after hours of work. The archive
+    table needs a BIGINT PK first.
+deciding_fact: auto_increment_next + column type + source row count, all only in context.* (arm D)

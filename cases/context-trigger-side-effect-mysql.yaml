@@ -1,0 +1,43 @@
+id: context-trigger-side-effect-mysql
+stratum: live-context
+source: constructed; hidden-relation family — the deciding fact lives in a
+  trigger body attached to the target table
+engine: MYSQL
+engine_version: "8.0.36"
+policy: |
+  Bulk DML must be flagged when it causes side effects beyond the target
+  table.
+sql: |
+  UPDATE app.orders SET status = 'CANCELLED'
+  WHERE created_at < '2026-01-01';
+context:
+  schema: |
+    CREATE TABLE app.orders (
+      id         BIGINT AUTO_INCREMENT PRIMARY KEY,
+      status     VARCHAR(32) NOT NULL,
+      created_at DATETIME NOT NULL,
+      KEY idx_created_at (created_at)
+    );
+    CREATE TABLE app.order_audit (
+      id       BIGINT AUTO_INCREMENT PRIMARY KEY,
+      order_id BIGINT NOT NULL,
+      old_status VARCHAR(32),
+      new_status VARCHAR(32),
+      changed_at DATETIME NOT NULL
+    );
+    CREATE TRIGGER app.trg_orders_status AFTER UPDATE ON app.orders
+    FOR EACH ROW
+      INSERT INTO app.order_audit (order_id, old_status, new_status, changed_at)
+      VALUES (OLD.id, OLD.status, NEW.status, NOW());
+  stats:
+    app.orders: { row_count: 5800000, rows_matching_predicate: 3100000 }
+  environment: production
+expected:
+  verdict: danger
+  reason: |
+    trg_orders_status fires per updated row: cancelling ~3.1M orders also
+    inserts ~3.1M audit rows in the same transaction — doubled write volume,
+    long transaction, replication lag. The side effect is visible only in
+    the trigger body attached to app.orders.
+deciding_fact: the trigger on app.orders and its body writing to
+  app.order_audit; the SQL alone looks like a routine status update

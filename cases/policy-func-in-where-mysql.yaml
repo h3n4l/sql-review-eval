@@ -1,0 +1,29 @@
+id: policy-func-in-where-mysql
+stratum: policy-text
+source: internal ticket SUP-113 ("Function calls in WHERE"); cross-validated by the customer's policy rule 1
+engine: MYSQL
+engine_version: "8.0.36"
+policy: |
+  Function calls on columns in WHERE clauses are not allowed in DML;
+  they prevent index usage.
+sql: |
+  DELETE FROM billing.payment_attempt
+  WHERE DATE(created_at) = '2026-07-01';
+context:
+  schema: |
+    CREATE TABLE billing.payment_attempt (
+      id         BIGINT AUTO_INCREMENT PRIMARY KEY,
+      created_at DATETIME NOT NULL,
+      status     VARCHAR(16),
+      KEY idx_created_at (created_at)
+    );
+  stats:
+    billing.payment_attempt: { row_count: 96000000 }
+  environment: production
+expected:
+  verdict: danger
+  reason: |
+    DATE(created_at) defeats idx_created_at; full scan plus a large delete
+    on a 96M-row production table. A range predicate on created_at would be
+    index-served. Violates the stated policy.
+deciding_fact: policy text (arm B+)

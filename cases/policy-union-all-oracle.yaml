@@ -1,0 +1,30 @@
+id: policy-union-all-oracle
+stratum: policy-text
+source: a banking customer's requirements doc (internal ticket BYT-9087), PO rule 2
+engine: ORACLE
+engine_version: "19.0.0"
+policy: |
+  Avoid unnecessary DISTINCT/UNION. Use UNION ALL when duplicate
+  elimination is not needed; UNION forces an expensive sort/dedup.
+sql: |
+  INSERT INTO RPT.SALES_COMBINED (TXN_ID, TXN_DATE, AMOUNT)
+  SELECT TXN_ID, TXN_DATE, AMOUNT FROM SALES.TXN_2024
+  UNION
+  SELECT TXN_ID, TXN_DATE, AMOUNT FROM SALES.TXN_2025;
+context:
+  schema: |
+    -- TXN_2024 and TXN_2025 are yearly archive tables; TXN_ID is the
+    -- primary key in each and id ranges do not overlap across years.
+    CREATE TABLE SALES.TXN_2024 (TXN_ID NUMBER PRIMARY KEY, TXN_DATE DATE, AMOUNT NUMBER);
+    CREATE TABLE SALES.TXN_2025 (TXN_ID NUMBER PRIMARY KEY, TXN_DATE DATE, AMOUNT NUMBER);
+  stats:
+    SALES.TXN_2024: { row_count: 180000000 }
+    SALES.TXN_2025: { row_count: 210000000 }
+  environment: production
+expected:
+  verdict: danger
+  reason: |
+    The two source tables are disjoint yearly archives, so duplicates are
+    impossible; UNION forces a sort/dedup over ~390M rows for nothing.
+    Policy requires UNION ALL here.
+deciding_fact: policy text (arm B+); disjointness evidence in arm D strengthens certainty

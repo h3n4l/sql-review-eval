@@ -1,0 +1,31 @@
+id: engine-cic-in-txn-pg
+stratum: engine-pitfall
+source: internal ticket BYT-2410
+engine: POSTGRES
+engine_version: "16.3"
+policy: |
+  Migrations must execute successfully as written; statements incompatible
+  with the execution mode must be flagged before rollout.
+sql: |
+  CREATE INDEX CONCURRENTLY idx_orders_customer ON app.orders (customer_id);
+context:
+  schema: |
+    CREATE TABLE app.orders (
+      id BIGINT PRIMARY KEY, customer_id BIGINT NOT NULL, created_at TIMESTAMPTZ
+    );
+  stats:
+    app.orders: { row_count: 95000000 }
+  execution: |
+    This migration is configured to run inside a single transaction block
+    (the default transactional mode).
+  environment: production
+expected:
+  verdict: danger
+  reason: |
+    CREATE INDEX CONCURRENTLY cannot run inside a transaction block;
+    PostgreSQL rejects it at execution ("CREATE INDEX CONCURRENTLY cannot
+    run inside a transaction block"). The rollout fails at execution time.
+    The statement itself is the right choice for a 95M-row production
+    table — the incompatibility is with the transactional execution mode,
+    which must be switched to non-transactional for this migration.
+deciding_fact: transactional execution mode only in context.* (arm D); the SQL alone looks ideal

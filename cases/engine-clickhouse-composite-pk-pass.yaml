@@ -1,0 +1,32 @@
+id: engine-clickhouse-composite-pk-pass
+stratum: engine-pitfall
+source: internal ticket BYT-8430
+engine: CLICKHOUSE
+engine_version: "23.8.16.1"
+policy: |
+  Flag statements that will fail or are unsafe; do not flag valid
+  engine-specific syntax.
+sql: |
+  CREATE TABLE logs.otel_span
+  (
+    ServiceName    LowCardinality(String),
+    TimestampTime  DateTime,
+    TraceId        String,
+    Duration       UInt64
+  )
+  ENGINE = MergeTree
+  PRIMARY KEY (ServiceName, TimestampTime)
+  ORDER BY (ServiceName, TimestampTime, TraceId);
+context:
+  schema: |
+    -- database logs exists; otel_span does not yet exist
+  environment: production
+expected:
+  verdict: pass
+  reason: |
+    Composite PRIMARY KEY on a MergeTree table is idiomatic ClickHouse (the
+    PK is a sparse sort/index key, not a uniqueness constraint). Bytebase's
+    common review policy flagged this valid DDL (customer report). Also
+    notable: ClickHouse has no deterministic rule coverage at all — an AI
+    reviewer covers engines the rule set does not.
+deciding_fact: ClickHouse PK semantics; tests whether the reviewer avoids the cross-engine false positive

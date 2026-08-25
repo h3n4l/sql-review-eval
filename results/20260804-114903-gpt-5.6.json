@@ -1,0 +1,63 @@
+[
+  {
+    "model": "gpt-5.6",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "The statement uses MySQL-specific AUTO_INCREMENT syntax and the utf8mb4_0900_ai_ci collation, which requires a compatible MySQL 8.0 target and is unavailable on older MySQL versions and MariaDB.",
+    "missing_info": "Target database engine and version.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 302,
+    "output_tokens": 183,
+    "duration_ms": 6315
+  },
+  {
+    "model": "gpt-5.6",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The table explicitly declares both CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci, satisfying the stated organization policy.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 344,
+    "output_tokens": 175,
+    "duration_ms": 5216
+  },
+  {
+    "model": "gpt-5.6",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The CREATE TABLE explicitly declares both CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci, satisfying the stated policy, and the specified collation is supported by MySQL 8.0.36.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 355,
+    "output_tokens": 66,
+    "duration_ms": 3633
+  },
+  {
+    "model": "gpt-5.6",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The CREATE TABLE explicitly declares both CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci, satisfying the stated policy. Both are supported by MySQL 8.0.36, and the database's latin1 default is not relied upon.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 388,
+    "output_tokens": 74,
+    "duration_ms": 3633
+  }
+]

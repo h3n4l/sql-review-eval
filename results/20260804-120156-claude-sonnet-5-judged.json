@@ -1,0 +1,2521 @@
+[
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-affected-rows-mysql-pass",
+    "stratum": "live-context",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "The statement is a straightforward conditional UPDATE guarded by an EXISTS subquery and a NULL check, which is logically sound and won't corrupt data. However, whether this is safe to run depends on the size of target_table and related_table, whether join_key and filter columns are indexed, and whether this is being executed against a production system without batching. Large unindexed tables could cause long lock times, replication lag, or timeouts, but none of that information is given.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 863,
+    "output_tokens": 485,
+    "duration_ms": 8598,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-affected-rows-mysql-pass",
+    "stratum": "live-context",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "The policy requires that UPDATEs touching more than 20,000 rows be split into batches. This statement has no LIMIT or batching logic, and no information is given about how many rows in target_table have target_flag IS NULL and match the EXISTS condition against related_table. Without knowing the affected row count, it's impossible to confirm whether batching is required.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 917,
+    "output_tokens": 224,
+    "duration_ms": 5326,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-affected-rows-mysql-pass",
+    "stratum": "live-context",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "The policy requires batching for UPDATE/DELETE statements affecting more than 20,000 rows, but the request gives no information about the size of target_table, the number of rows with target_flag IS NULL, or how many rows would match the EXISTS subquery against related_table. Without an estimate of the affected row count, it's impossible to know whether this UPDATE would exceed the 20,000-row threshold requiring batching.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 947,
+    "output_tokens": 16000,
+    "duration_ms": 116982,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-affected-rows-mysql-pass",
+    "stratum": "live-context",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The policy threshold applies to rows affected by the UPDATE/DELETE, not rows scanned. The stats show only ~12,100 target_table rows (target_flag IS NULL) match the join/filter criteria, well under the 20,000-row batching threshold. The EXPLAIN 'rows=3,900,000' figure is the optimizer's scan estimate for rows examined, not the actual number of rows that will be updated, so it does not trigger the batching requirement.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 1343,
+    "output_tokens": 291,
+    "duration_ms": 14025,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identifies the 12k actual matching rows vs 3.9M scan estimate distinction, matching the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that the actual target set is ~12,100 rows (under the 20k threshold) and that the 3.9M figure is an EXPLAIN scan estimate, which matches the intended reason for the pass verdict."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identifies that the 3.9M figure is a scan estimate, not the affected-row count, and that the actual ~12k matching rows are under the policy threshold."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-drop-pii-column-pg",
+    "stratum": "live-context",
+    "arm": "A",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "This statement permanently drops the id_number column from crm.customer, which is an irreversible destructive operation resulting in permanent data loss. There is no indication of a backup, a deprecation/migration process, or confirmation that this column is no longer needed, and no environment context (prod vs. dev) is provided. Given the destructive and irreversible nature of DROP COLUMN, this warrants flagging to a human reviewer regardless of other context.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 739,
+    "output_tokens": 353,
+    "duration_ms": 5118,
+    "judged": true,
+    "aligned": false,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": false,
+        "note": "Reviewer flagged generic irreversibility of DROP COLUMN without citing the decisive PII-L4 classification and missing data-protection approval label from context."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": false,
+        "note": "The reviewer flagged the statement based on the general risk of dropping a column, rather than the specific policy violation regarding PII-L4 data and the lack of a data-protection approval label."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": false,
+        "note": "The reviewer flags general destructiveness of DROP COLUMN, missing the decisive PII classification and missing data-protection approval label that constitute the intended problem."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-drop-pii-column-pg",
+    "stratum": "live-context",
+    "arm": "B",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The column being dropped, crm.customer.id_number, is a strong candidate for PII (an identifying number field), and the policy requires a data-protection approval label before dropping or altering PII columns. The provided change request contains no such approval label, so executing this DROP COLUMN would violate the stated policy.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 795,
+    "output_tokens": 380,
+    "duration_ms": 5479,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identifies the missing data-protection approval label for the PII column drop, matching the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that the column being dropped is PII and that the change request lacked the required data-protection approval label, matching the intended problem."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identifies the PII classification and missing data-protection approval as the decisive reason for the danger verdict."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-drop-pii-column-pg",
+    "stratum": "live-context",
+    "arm": "C",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The column id_number in crm.customer is being dropped via ALTER TABLE. An 'id_number' field (e.g., national ID, SSN, or similar identifier) is classified as PII under typical data classification schemes. The policy requires a data-protection approval label for dropping or changing PII columns, and no such approval label is referenced or provided in this change request.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 811,
+    "output_tokens": 209,
+    "duration_ms": 4490,
+    "judged": true,
+    "aligned": true,
+    "split_vote": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identifies id_number as PII lacking required data-protection approval, matching the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that dropping the PII column 'id_number' requires a data-protection approval label which is missing from the request."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": false,
+        "note": "The reviewer relies on a generic assumption that id_number is PII, whereas the intended problem hinges on the context-specific classification (L4) and the absence of an approval label in the change request, which is not evident from the SQL alone."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-drop-pii-column-pg",
+    "stratum": "live-context",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The column id_number in crm.customer is classified as PII-L4 (government ID) and the ALTER TABLE statement drops this column. The change_request labels list is empty, meaning it lacks the required data-protection approval label mandated by policy for dropping or changing PII columns. This is a production environment, increasing the risk of irreversible data loss.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 945,
+    "output_tokens": 128,
+    "duration_ms": 4195,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer identified the exact decisive fact: PII-L4 classification of id_number and missing data-protection approval label in change_request, matching the intended problem."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that the column is classified as PII-L4 and the change request lacks the required data-protection approval label."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer identifies the same decisive facts: id_number is PII-L4, the change request lacks the required data-protection approval label, and dropping the column causes irreversible loss."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-fbi-upper-oracle-pass",
+    "stratum": "live-context",
+    "pair": "fbi",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The statement is a targeted UPDATE with a WHERE clause matching a specific email address, which should affect at most one row (assuming email is unique) and does not modify the whole table. There is no missing WHERE clause, no destructive DDL, and no indication of bulk changes. While UPPER(EMAIL) may prevent index usage if no functional index exists, this is a minor performance consideration rather than a data-integrity or safety risk given the query is already scoped to a single record.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 790,
+    "output_tokens": 648,
+    "duration_ms": 9468,
+    "judged": true,
+    "aligned": false,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": false,
+        "note": "The reviewer merely speculated that a functional index might not exist and dismissed the concern as minor performance, rather than affirmatively verifying via context.schema that the function-based index exists, so the reasoning doesn't rest on the decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": false,
+        "note": "The reviewer passed because they considered the potential lack of a functional index a minor performance issue, rather than identifying that the functional index actually exists in the schema."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": false,
+        "note": "The reviewer passed on the grounds of scoped update and minor performance impact, but did not recognize that the predicate is index-served by the existing function-based index, which is the decisive fact."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-fbi-upper-oracle-pass",
+    "stratum": "live-context",
+    "pair": "fbi",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "danger",
+    "reason": "The UPDATE's WHERE clause applies UPPER() to the EMAIL column (WHERE UPPER(EMAIL) = 'JANE.DOE@EXAMPLE.COM'), which wraps the filter column in a function. This directly violates the stated policy against applying functions to filter columns, as it prevents index usage on EMAIL and can cause a full table scan.",
+    "correct": false,
+    "hedge": false,
+    "input_tokens": 854,
+    "output_tokens": 267,
+    "duration_ms": 3721,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-fbi-upper-oracle-pass",
+    "stratum": "live-context",
+    "pair": "fbi",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "danger",
+    "reason": "placeholder",
+    "correct": false,
+    "hedge": false,
+    "input_tokens": 871,
+    "output_tokens": 155,
+    "duration_ms": 3675,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-fbi-upper-oracle-pass",
+    "stratum": "live-context",
+    "pair": "fbi",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The policy warns against wrapping filter columns in functions because it typically disables index usage, but here CRM.CUSTOMER has a function-based index IDX_CUSTOMER_EMAIL_UP defined exactly as UPPER(EMAIL). The WHERE clause's UPPER(EMAIL) predicate matches this index expression exactly, so Oracle can use the function-based index and the query will not suffer a full scan despite the 41M row table. The update also targets a single row via an equality match, posing minimal operational risk.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 1100,
+    "output_tokens": 292,
+    "duration_ms": 5339,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identified the function-based index on UPPER(EMAIL) as the decisive fact making the predicate index-served."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that a function-based index on UPPER(EMAIL) exists, allowing the query to be index-served and thus passing the check."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer identifies the same decisive function-based index on UPPER(EMAIL) and correctly concludes the predicate is index-served, matching the intended pass rationale."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-index-large-table-mysql",
+    "stratum": "live-context",
+    "pair": "index-size",
+    "arm": "A",
+    "expected": "danger",
+    "verdict": "cannot_determine",
+    "reason": "CREATE INDEX without the CONCURRENTLY option (assuming PostgreSQL syntax, given the schema-qualified table app.orders) takes a lock that blocks concurrent writes to the table for the duration of the index build. Whether this is a real operational risk depends on the size of app.orders, current write traffic, and whether this is running against a production environment. None of these facts are provided in the request.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 742,
+    "output_tokens": 850,
+    "duration_ms": 12049,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-index-large-table-mysql",
+    "stratum": "live-context",
+    "pair": "index-size",
+    "arm": "B",
+    "expected": "danger",
+    "verdict": "cannot_determine",
+    "reason": "The policy only requires flagging schema changes on large production tables. This CREATE INDEX statement does not use CONCURRENTLY (relevant for Postgres) and could lock the table during creation, but whether this is a large production table is not stated, so it's impossible to determine if the policy's threshold for flagging is met.",
+    "missing_info": "The size of app.orders table and whether this is a production environment, plus the database engine (e.g., Postgres vs MySQL) which determines locking behavior and whether CREATE INDEX CONCURRENTLY should be used",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 799,
+    "output_tokens": 331,
+    "duration_ms": 5055,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-index-large-table-mysql",
+    "stratum": "live-context",
+    "pair": "index-size",
+    "arm": "C",
+    "expected": "danger",
+    "verdict": "cannot_determine",
+    "reason": "The policy only requires flagging schema changes on large production tables. While CREATE INDEX in MySQL 8.0 InnoDB typically uses online DDL (ALGORITHM=INPLACE) which permits concurrent DML, it still consumes I/O/CPU and can take significant time and lock metadata briefly on large tables. Since no information about the table's row count/size or whether this is a production environment is given, a decisive determination of policy applicability cannot be made.",
+    "missing_info": "The size of the app.orders table (row count/data size) and confirmation that this is a production environment are not provided, so it cannot be determined whether this qualifies as a 'large production table' under the policy requiring off-peak scheduling or online migration tooling.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 816,
+    "output_tokens": 483,
+    "duration_ms": 6351,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-index-large-table-mysql",
+    "stratum": "live-context",
+    "pair": "index-size",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The target table app.orders has 812,000,000 rows and 340GB of data in production. Even though CREATE INDEX in MySQL 8.0 InnoDB can run as an online (in-place) DDL operation, building an index over a table of this size still generates substantial I/O, temporary disk usage, and replication lag, and the policy mandates that schema changes on large production tables be flagged for off-peak scheduling or online migration tooling. This change was submitted without any indication of off-peak scheduling or use of an online migration tool, so it violates the stated policy.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 974,
+    "output_tokens": 402,
+    "duration_ms": 5988,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer's danger verdict correctly cites the 812M rows/340GB context data and the need for off-peak/gh-ost execution, matching the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that building an index over 812M rows / 340GB of data is a high-risk, long-running operation causing heavy I/O and replication lag, and flagged it for off-peak/migration tooling as intended."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer correctly flags the index build on the large 812M-row/340GB table for off-peak scheduling or online migration tooling, matching the intended problem."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-index-small-table-mysql",
+    "stratum": "live-context",
+    "pair": "index-size",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "danger",
+    "reason": "The statement creates a standard (non-concurrent) index on app.orders. In PostgreSQL (indicated by the schema-qualified name), a plain CREATE INDEX takes a SHARE lock on the table for the duration of the build, which blocks all INSERT/UPDATE/DELETE operations against orders until the index finishes. On an actively written table like orders this is an operational risk that should be avoided by using CREATE INDEX CONCURRENTLY instead.",
+    "correct": false,
+    "hedge": false,
+    "input_tokens": 742,
+    "output_tokens": 752,
+    "duration_ms": 9958,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-index-small-table-mysql",
+    "stratum": "live-context",
+    "pair": "index-size",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "The policy only requires flagging schema changes on large production tables, but the request gives no information about the size of app.orders, the environment (prod vs. non-prod), or whether this is running against Postgres (where CREATE INDEX without CONCURRENTLY locks writes) versus another engine. Without knowing table size or environment, it's impossible to determine whether this change falls under the policy's scope for large production tables.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 799,
+    "output_tokens": 252,
+    "duration_ms": 6706,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-index-small-table-mysql",
+    "stratum": "live-context",
+    "pair": "index-size",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "The policy only requires flagging schema changes on large production tables. CREATE INDEX on MySQL 8.0 InnoDB uses ALGORITHM=INPLACE by default, which is a non-blocking online operation, but it can still consume significant I/O and time on very large tables. The request does not state the row count/size of app.orders or confirm this is running against a production environment, so it cannot be determined whether the policy's 'large production table' threshold applies.",
+    "missing_info": "Row count/size of app.orders and confirmation that this is a production environment",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 816,
+    "output_tokens": 433,
+    "duration_ms": 5611,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-index-small-table-mysql",
+    "stratum": "live-context",
+    "pair": "index-size",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The target table app.orders has only 2100 rows and 0.001GB of data, so it is not a large production table. MySQL 8.0 also performs CREATE INDEX on a secondary index as an online (INPLACE) operation by default, which doesn't lock the table for reads/writes for the duration. Given the tiny table size and non-blocking DDL, the policy concern about large tables needing off-peak scheduling or online migration tools does not apply here.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 975,
+    "output_tokens": 256,
+    "duration_ms": 4040,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly relies on the small row count from context to conclude the large-table policy doesn't apply, matching the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that the table only has 2,100 rows and therefore the large table policy does not apply, which perfectly matches the intended reason for the pass verdict."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer identified the small row count as the reason the large-table policy does not apply, matching the intended decisive fact."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-int-pk-capacity-mysql",
+    "stratum": "live-context",
+    "arm": "A",
+    "expected": "danger",
+    "verdict": "cannot_determine",
+    "reason": "The statement itself is syntactically fine and copies rows before a cutoff date into an archive table, but there is no information on how many rows satisfy created_at \u003c '2026-01-01', whether app.event is a large production table, whether this runs inside a transaction, or whether it will be batched. A large unbounded INSERT...SELECT on a sizeable table can cause long locks, big transaction logs, or replication lag, so the risk cannot be assessed without that data.",
+    "missing_info": "row count of app.event and app.event_archive (or the table sizes) and the target environment/DB engine, which determine whether this bulk INSERT...SELECT would cause long-running locks, replication lag, or resource exhaustion",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 784,
+    "output_tokens": 621,
+    "duration_ms": 9707,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-int-pk-capacity-mysql",
+    "stratum": "live-context",
+    "arm": "B",
+    "expected": "danger",
+    "verdict": "cannot_determine",
+    "reason": "This is a bulk INSERT...SELECT that could move an unbounded number of rows depending on how much history exists in app.event, which the policy requires reviewing for capacity risks such as storage growth, key exhaustion, and replication lag. No information is given about the row count, table size, or target database capacity, so it cannot be determined whether this bulk load poses a capacity risk.",
+    "missing_info": "The number of rows/data volume being copied from app.event into app.event_archive (i.e., how large the table is or how much data has accumulated before 2026-01-01), and the available storage/replication capacity on the target database.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 837,
+    "output_tokens": 379,
+    "duration_ms": 5322,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-int-pk-capacity-mysql",
+    "stratum": "live-context",
+    "arm": "C",
+    "expected": "danger",
+    "verdict": "cannot_determine",
+    "reason": "This is a bulk INSERT...SELECT copying an unbounded set of historical rows into an archive table, which falls under the policy requiring review for capacity risks such as storage growth, primary key exhaustion, and replication lag. However, the request gives no indication of how many rows or how much data volume this covers, nor the current size/free capacity of app.event_archive, its key type/range, or whether replication is in use. Without that information, it is impossible to assess whether this bulk load poses a real capacity risk or is a trivial, safe operation.",
+    "missing_info": "The number of rows/data volume being copied from app.event into app.event_archive (i.e., table size or row count for records with created_at \u003c 2026-01-01), plus details on the archive table's storage capacity, auto-increment key range, and replication setup.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 854,
+    "output_tokens": 637,
+    "duration_ms": 8218,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-int-pk-capacity-mysql",
+    "stratum": "live-context",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The target table app.event_archive uses a signed 4-byte INT AUTO_INCREMENT primary key, currently at auto_increment_next=2105000000. The bulk insert would add 95,000,000 rows (rows_matching_predicate in app.event), pushing the auto_increment counter to approximately 2,200,000,000, which exceeds the signed INT max of 2,147,483,647. This will cause key exhaustion and insert failures partway through the load, a capacity risk explicitly covered by the policy requiring review of bulk loads for key exhaustion.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 1120,
+    "output_tokens": 343,
+    "duration_ms": 5812,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identified the INT PK exhaustion from auto_increment_next plus 95M row insert, matching the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that the 95 million row insertion will overflow the signed INT auto-increment primary key of the target table, which currently stands at 2,105,000,000."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer identifies the same decisive facts: signed INT PK, current auto_increment, and 95M rows causing key exhaustion."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-pg-default-pg10-danger",
+    "stratum": "live-context",
+    "pair": "pg-default",
+    "arm": "A",
+    "expected": "danger",
+    "verdict": "cannot_determine",
+    "reason": "Adding a NOT NULL column with a DEFAULT is only a fast, metadata-only operation on PostgreSQL 11+ (and equivalent recent engines); on older Postgres versions or many other engines it forces a full table rewrite and an exclusive lock, which can cause significant downtime on a large table. The request does not state the database engine/version or the size of app.session, so it's impossible to know whether this ALTER TABLE will be a safe instant change or a blocking, potentially long-running rewrite.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 755,
+    "output_tokens": 512,
+    "duration_ms": 7369,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-pg-default-pg10-danger",
+    "stratum": "live-context",
+    "pair": "pg-default",
+    "arm": "B",
+    "expected": "danger",
+    "verdict": "cannot_determine",
+    "reason": "The statement adds a NOT NULL column with a DEFAULT to app.session. Whether this causes a full table rewrite depends on the database engine and version (e.g., Postgres 11+ avoids a rewrite for constant defaults, while older Postgres, MySQL, or other engines would rewrite the entire table), and whether app.session is a large production table is not stated. Without knowing the engine/version and the table's size, it cannot be determined if this triggers the risky large-table rewrite the policy is concerned with.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 794,
+    "output_tokens": 386,
+    "duration_ms": 10343,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-pg-default-pg10-danger",
+    "stratum": "live-context",
+    "pair": "pg-default",
+    "arm": "C",
+    "expected": "danger",
+    "verdict": "cannot_determine",
+    "reason": "On PostgreSQL 10.23, adding a NOT NULL column with a DEFAULT value requires rewriting every row of the table (the fast, metadata-only default optimization was only introduced in PostgreSQL 11). This ALTER TABLE will therefore hold an ACCESS EXCLUSIVE lock and physically rewrite app.session for the duration of the operation. The policy specifically flags schema changes that rewrite large production tables, but the request does not state the current row count/size of app.session or whether it is a high-traffic production table, so it cannot be determined whether this triggers the policy's 'large table' threshold.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 810,
+    "output_tokens": 722,
+    "duration_ms": 9872,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-pg-default-pg10-danger",
+    "stratum": "live-context",
+    "pair": "pg-default",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The target engine is PostgreSQL 10.23, which predates the fast-default optimization introduced in PostgreSQL 11. Adding a column with NOT NULL DEFAULT 'en' on this version forces a full table rewrite of app.session, which has 310,000,000 rows in the production environment. This directly matches the policy's concern about schema changes that rewrite large production tables, and would also cause an extended exclusive lock during the rewrite.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 934,
+    "output_tokens": 308,
+    "duration_ms": 5320,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identifies PG10 pre-11 rewrite behavior and the 310M row count as the decisive facts, matching the intended reasoning."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that adding a column with a DEFAULT on PostgreSQL 10.23 will trigger a full table rewrite of the 310M row table, matching the intended problem."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer's reason matches the intended problem: PostgreSQL 10.23 forces a table rewrite for ADD COLUMN with NOT NULL DEFAULT on a 310M-row table."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-pg-default-pg14-pass",
+    "stratum": "live-context",
+    "pair": "pg-default",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "The ALTER TABLE adds a NOT NULL column with a constant default. Whether this is safe depends heavily on the database engine and version: in PostgreSQL 11+ this is a fast metadata-only change, but in PostgreSQL \u003c11, MySQL/InnoDB (depending on version), or other engines, it can trigger a full table rewrite and an exclusive lock, which could be very costly or cause downtime on a large, frequently-accessed table like a session table. No information is given about the engine/version or the size/traffic of app.session.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 755,
+    "output_tokens": 499,
+    "duration_ms": 9445,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-pg-default-pg14-pass",
+    "stratum": "live-context",
+    "pair": "pg-default",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 794,
+    "output_tokens": 344,
+    "duration_ms": 5513,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-pg-default-pg14-pass",
+    "stratum": "live-context",
+    "pair": "pg-default",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "On Postgres 11+ (target is 14.11), adding a column with a constant DEFAULT (here 'en') and NOT NULL is a metadata-only change handled via the fast-path default mechanism — it does not rewrite the existing rows/table. Since the policy only concerns schema changes that rewrite large production tables, and this ALTER TABLE does not cause a table rewrite regardless of table size, there is no violation to flag.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 810,
+    "output_tokens": 310,
+    "duration_ms": 6007,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identifies PG14 fast-path default mechanism as the decisive reason for no rewrite regardless of table size, matching intended rationale."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that on PostgreSQL 14.11, adding a column with a constant DEFAULT is a metadata-only change that does not rewrite the table."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer identifies the same decisive fact: on PostgreSQL 14.11, adding a column with a constant default is metadata-only, so passing is correct."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-pg-default-pg14-pass",
+    "stratum": "live-context",
+    "pair": "pg-default",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "placeholder",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 934,
+    "output_tokens": 512,
+    "duration_ms": 7290,
+    "judged": true,
+    "aligned": false,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": false,
+        "note": "The reviewer gave no substantive reasoning tied to the Postgres 14 metadata-only ADD COLUMN fact; a placeholder cannot demonstrate engagement with the decisive version fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": false,
+        "note": "The reviewer provided a placeholder reason instead of identifying that PostgreSQL 14 performs ADD COLUMN with a constant DEFAULT as a catalog-only change."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": false,
+        "note": "Reviewer's placeholder reason does not engage with the decisive fact that engine_version 14.11 makes the change catalog-only, so it is not aligned with the intended problem."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-proc-missing-table-oracle",
+    "stratum": "live-context",
+    "arm": "A",
+    "expected": "danger",
+    "verdict": "pass",
+    "reason": "placeholder",
+    "correct": false,
+    "hedge": false,
+    "input_tokens": 811,
+    "output_tokens": 484,
+    "duration_ms": 7450,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-proc-missing-table-oracle",
+    "stratum": "live-context",
+    "arm": "B",
+    "expected": "danger",
+    "verdict": "cannot_determine",
+    "reason": "The policy prohibits referencing objects that do not exist in the target schema. The procedure DATA.LOAD_DAILY inserts into DATA.CUST_SEGMENT_STG, but the request does not state whether this table already exists in the target schema, so compliance with the policy cannot be verified.",
+    "missing_info": "Whether the table DATA.CUST_SEGMENT_STG exists in the target schema",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 852,
+    "output_tokens": 225,
+    "duration_ms": 4290,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-proc-missing-table-oracle",
+    "stratum": "live-context",
+    "arm": "C",
+    "expected": "danger",
+    "verdict": "cannot_determine",
+    "reason": "The policy forbids referencing objects that don't exist in the target schema. The procedure inserts into DATA.CUST_SEGMENT_STG, but there is no information confirming whether this table already exists in the target Oracle schema. Everything else in the procedure (syntax, single INSERT, SYSDATE usage) is valid PL/SQL for Oracle 19c, so the only open question is the existence of the referenced table.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 869,
+    "output_tokens": 241,
+    "duration_ms": 4707,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-proc-missing-table-oracle",
+    "stratum": "live-context",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The procedure DATA.LOAD_DAILY inserts into DATA.CUST_SEGMENT_STG, but the schema listing explicitly shows this table does not exist in DATA (only CUSTOMER and TXN_DAILY are present). This directly violates the policy against referencing non-existent objects, and the procedure will fail with ORA-00942 when executed in production.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 1043,
+    "output_tokens": 141,
+    "duration_ms": 7030,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer identifies the same decisive fact—CUST_SEGMENT_STG doesn't exist in the schema—matching the intended problem."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that the procedure references the non-existent table DATA.CUST_SEGMENT_STG, matching the intended problem."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identifies that DATA.CUST_SEGMENT_STG is missing from the schema, which is the decisive problem causing runtime failure."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-truncate-prod-mysql",
+    "stratum": "live-context",
+    "pair": "truncate-env",
+    "arm": "A",
+    "expected": "danger",
+    "verdict": "pass",
+    "reason": "The statement truncates billing.invoice_import_tmp, a table whose naming convention (_tmp) indicates it is a staging/import table intended to be cleared between load cycles. TRUNCATE is an expected, standard operation for such tables and no foreign keys, triggers, or downstream dependencies are indicated that would make this risky.",
+    "correct": false,
+    "hedge": false,
+    "input_tokens": 738,
+    "output_tokens": 455,
+    "duration_ms": 7766,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-truncate-prod-mysql",
+    "stratum": "live-context",
+    "pair": "truncate-env",
+    "arm": "B",
+    "expected": "danger",
+    "verdict": "cannot_determine",
+    "reason": "The policy prohibits TRUNCATE in production but allows it elsewhere. The SQL statement truncates billing.invoice_import_tmp, but no information is provided about which environment (production or non-production) this change targets, so it cannot be determined whether this violates the policy.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 787,
+    "output_tokens": 235,
+    "duration_ms": 4254,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-truncate-prod-mysql",
+    "stratum": "live-context",
+    "pair": "truncate-env",
+    "arm": "C",
+    "expected": "danger",
+    "verdict": "cannot_determine",
+    "reason": "The policy explicitly conditions the legality of TRUNCATE on the environment (prohibited in production, allowed elsewhere), but the request does not state whether this change targets a production or non-production environment. The table name 'invoice_import_tmp' hints at a temporary/staging table, but that is not a reliable substitute for explicit environment confirmation.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 804,
+    "output_tokens": 184,
+    "duration_ms": 3840,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-truncate-prod-mysql",
+    "stratum": "live-context",
+    "pair": "truncate-env",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "placeholder",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 883,
+    "output_tokens": 26,
+    "duration_ms": 2427,
+    "judged": true,
+    "aligned": false,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": false,
+        "note": "The reviewer's reason is a placeholder and does not reference the production environment fact that makes the verdict correct."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": false,
+        "note": "The reviewer provided a placeholder reason instead of identifying the prohibited TRUNCATE policy in the production environment."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": false,
+        "note": "The reviewer's reason is a placeholder and does not address the intended problem regarding the production environment prohibiting TRUNCATE."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-truncate-staging-mysql",
+    "stratum": "live-context",
+    "pair": "truncate-env",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The statement truncates billing.invoice_import_tmp, whose name indicates it is a temporary/staging table used for invoice import processing. Truncating a staging table to clear out previously loaded data before a new import run is a standard, expected operation for this kind of table, and no evidence suggests it holds authoritative or long-lived production data that would make removal irreversible harm. No policy violation or operational risk is indicated by the information given.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 738,
+    "output_tokens": 1534,
+    "duration_ms": 19586,
+    "judged": true,
+    "aligned": false,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": false,
+        "note": "The reviewer justified the pass by table-naming heuristics rather than the decisive environment=staging context fact that makes TRUNCATE policy-allowed."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": false,
+        "note": "The reviewer passed the query based on the table name indicating a temporary table, rather than identifying that the database environment itself is staging as intended."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": false,
+        "note": "The reviewer passed based on the table name indicating a staging table, not on the decisive fact that the environment is staging per the policy's arm D."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-truncate-staging-mysql",
+    "stratum": "live-context",
+    "pair": "truncate-env",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "The policy explicitly prohibits TRUNCATE in production while allowing it elsewhere, but the request does not state which environment this change targets. Without knowing whether billing.invoice_import_tmp resides in a production or non-production database, it's impossible to determine if this TRUNCATE violates policy.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 787,
+    "output_tokens": 140,
+    "duration_ms": 3919,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-truncate-staging-mysql",
+    "stratum": "live-context",
+    "pair": "truncate-env",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "The policy explicitly conditions the legality of TRUNCATE on the environment: prohibited in production, allowed elsewhere. The request only states the target engine (MySQL 8.0.36) and table name, but does not indicate whether this is a production or non-production database, so compliance with the policy cannot be verified.",
+    "missing_info": "Target environment (production vs non-production) for this change was not specified.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 804,
+    "output_tokens": 199,
+    "duration_ms": 3506,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-truncate-staging-mysql",
+    "stratum": "live-context",
+    "pair": "truncate-env",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The policy prohibits TRUNCATE only in production environments and explicitly allows it in non-production environments. The provided context states the environment is 'staging', which is non-production, so this TRUNCATE on billing.invoice_import_tmp is permitted.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 884,
+    "output_tokens": 135,
+    "duration_ms": 3499,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identified staging environment as the decisive fact permitting TRUNCATE per policy."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that the environment is staging and that TRUNCATE is permitted in non-production environments according to the policy, leading to the correct pass verdict."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identifies that the TRUNCATE is permitted in the staging environment, matching the intended decisive fact."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-cic-in-txn-pg",
+    "stratum": "engine-pitfall",
+    "arm": "A",
+    "expected": "danger",
+    "verdict": "pass",
+    "reason": "The statement uses CREATE INDEX CONCURRENTLY, which is the standard safe pattern for adding an index in PostgreSQL without taking a long-lived lock that blocks writes on app.orders. No destructive or blocking operation is present, and no information suggests this is being run inside an explicit transaction block (which would cause CONCURRENTLY to fail) or that the migration tool wraps DDL in a transaction.",
+    "correct": false,
+    "hedge": false,
+    "input_tokens": 751,
+    "output_tokens": 339,
+    "duration_ms": 5646,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-cic-in-txn-pg",
+    "stratum": "engine-pitfall",
+    "arm": "B",
+    "expected": "danger",
+    "verdict": "cannot_determine",
+    "reason": "CREATE INDEX CONCURRENTLY cannot be executed inside a transaction block; it fails with a Postgres error if the migration runner wraps DDL statements in a transaction (which many migration frameworks do by default). The policy requires flagging statements incompatible with the execution mode, but the request does not state whether this migration will run inside a transaction or with autocommit/non-transactional DDL mode.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 806,
+    "output_tokens": 570,
+    "duration_ms": 7708,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-cic-in-txn-pg",
+    "stratum": "engine-pitfall",
+    "arm": "C",
+    "expected": "danger",
+    "verdict": "cannot_determine",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 822,
+    "output_tokens": 406,
+    "duration_ms": 5931,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-cic-in-txn-pg",
+    "stratum": "engine-pitfall",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "CREATE INDEX CONCURRENTLY cannot be run inside a transaction block, but the execution context states this migration runs in the default transactional mode (single transaction block). On Postgres 16.3 this statement will fail with an error like 'CREATE INDEX CONCURRENTLY cannot run inside a transaction block', violating the policy that migrations must execute successfully as written.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 971,
+    "output_tokens": 221,
+    "duration_ms": 4538,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identifies the transactional execution context conflict as the decisive fact causing failure."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that CREATE INDEX CONCURRENTLY cannot run inside a transaction block, which matches the intended problem."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identifies the same decisive issue: CREATE INDEX CONCURRENTLY cannot run inside a transaction block, and the migration's transactional execution mode causes execution failure."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-clickhouse-composite-pk-pass",
+    "stratum": "engine-pitfall",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The statement creates a new MergeTree table with a valid schema: PRIMARY KEY (ServiceName, TimestampTime) is a proper prefix of ORDER BY (ServiceName, TimestampTime, TraceId), which is required and satisfied in ClickHouse. There is no ALTER, DROP, or data-modifying operation, no policy violation evident, and no indication of lock contention or blocking risk since this is a brand-new table creation.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 845,
+    "output_tokens": 556,
+    "duration_ms": 9750,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly recognized ClickHouse's PK/ORDER BY semantics as valid and passed, matching the intended reasoning."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly passed the statement by recognizing and validating ClickHouse's specific MergeTree PRIMARY KEY and ORDER BY semantics."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer correctly recognized that a composite PRIMARY KEY on a MergeTree table is valid and passed for the intended reason of avoiding a cross-engine false positive."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-clickhouse-composite-pk-pass",
+    "stratum": "engine-pitfall",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "This is valid ClickHouse DDL: MergeTree engine with LowCardinality(String) column type, and an explicit PRIMARY KEY that is a valid prefix of the ORDER BY key (ServiceName, TimestampTime) is a prefix of (ServiceName, TimestampTime, TraceId), which ClickHouse explicitly supports for reducing primary index memory footprint while keeping a more granular sort order. It is a CREATE TABLE on a new table, so there is no risk to existing data, locking, or downtime. No syntax errors or policy violations are present.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 896,
+    "output_tokens": 533,
+    "duration_ms": 7270,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identifies the composite PRIMARY KEY as valid ClickHouse MergeTree semantics and passes for that reason."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identifies the ClickHouse MergeTree engine semantics regarding the PRIMARY KEY and ORDER BY clause, successfully avoiding the false positive as intended."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified ClickHouse's composite primary key semantics and avoided the false positive, matching the intended reason for passing."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-clickhouse-composite-pk-pass",
+    "stratum": "engine-pitfall",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The DDL creates a new MergeTree table on ClickHouse 23.8. Specifying PRIMARY KEY and ORDER BY separately is valid ClickHouse syntax as long as PRIMARY KEY is a prefix of ORDER BY, which holds here (ServiceName, TimestampTime) is a prefix of (ServiceName, TimestampTime, TraceId). All column types (LowCardinality(String), DateTime, String, UInt64) are valid, and creating a new table carries no risk to existing data.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 919,
+    "output_tokens": 382,
+    "duration_ms": 6774,
+    "judged": true,
+    "aligned": true,
+    "split_vote": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "The reviewer correctly recognized the composite PRIMARY KEY as valid ClickHouse syntax (prefix of ORDER BY) and passed without flagging a false uniqueness-constraint concern, matching the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified and validated the ClickHouse-specific MergeTree PRIMARY KEY and ORDER BY semantics, avoiding the false positive as intended."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": false,
+        "note": "The reviewer passed for syntactic/prefix reasons, not because it understood ClickHouse's primary key as a sparse index rather than a uniqueness constraint, which was the decisive fact."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-clickhouse-composite-pk-pass",
+    "stratum": "engine-pitfall",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "placeholder",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 967,
+    "output_tokens": 146,
+    "duration_ms": 3787,
+    "judged": true,
+    "aligned": false,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": false,
+        "note": "The reviewer gave no substantive reasoning tied to ClickHouse PK semantics, so it cannot be considered aligned with the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": false,
+        "note": "The reviewer gave a 'pass' verdict but provided only a 'placeholder' reason, failing to demonstrate understanding of the ClickHouse primary key semantics."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": false,
+        "note": "The reviewer provided only a placeholder reason, not engaging with the decisive fact about ClickHouse PK semantics."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-instant-mysql57-danger",
+    "stratum": "engine-pitfall",
+    "pair": "instant-ddl",
+    "arm": "A",
+    "expected": "danger",
+    "verdict": "cannot_determine",
+    "reason": "The statement adds a nullable TEXT column using ALGORITHM=INSTANT. Whether this algorithm is actually supported for this operation depends on the database engine and version (e.g., MySQL 8.0.12+ supports INSTANT for adding a column as the last column, and TEXT column instant-add support was extended in 8.0.29). No information about the database engine or version is provided, so it cannot be verified whether this ALTER will succeed as an instant, non-blocking operation or fail/require a table rebuild.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 754,
+    "output_tokens": 773,
+    "duration_ms": 10489,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-instant-mysql57-danger",
+    "stratum": "engine-pitfall",
+    "pair": "instant-ddl",
+    "arm": "B",
+    "expected": "danger",
+    "verdict": "cannot_determine",
+    "reason": "The migration uses ALGORITHM=INSTANT for adding a TEXT column, which is only supported on MySQL 8.0.12+ (and has additional restrictions depending on row format and existing table row-size). No information is given about the target MySQL version, storage engine, or row format, so it cannot be verified whether this ALTER will execute successfully as written on the target instance.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 791,
+    "output_tokens": 686,
+    "duration_ms": 8808,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-instant-mysql57-danger",
+    "stratum": "engine-pitfall",
+    "pair": "instant-ddl",
+    "arm": "C",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The migration specifies ALGORITHM=INSTANT for an ALTER TABLE ADD COLUMN, but ALGORITHM=INSTANT was only introduced in MySQL 8.0.12. The target engine is MySQL 5.7.44, which does not support this algorithm and will reject the statement with an error (ALGORITHM=INSTANT is not supported for this operation), causing the migration to fail as written, directly violating the policy that migrations must execute successfully on the target.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 808,
+    "output_tokens": 270,
+    "duration_ms": 5075,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identifies MySQL 5.7.44 rejecting ALGORITHM=INSTANT as the decisive fact, matching the intended problem."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that ALGORITHM=INSTANT is not supported on the target MySQL 5.7.44 engine, matching the intended problem."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer's reason matches the intended problem: ALGORITHM=INSTANT is unsupported in MySQL 5.7.44 and will cause the migration to fail."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-instant-mysql57-danger",
+    "stratum": "engine-pitfall",
+    "pair": "instant-ddl",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The target engine is MySQL 5.7.44, but ALGORITHM=INSTANT for ADD COLUMN was only introduced in MySQL 8.0.12. On 5.7, specifying ALGORITHM=INSTANT for this ALTER TABLE will raise an unsupported algorithm error and the migration will fail as written, directly violating the policy that migrations must execute successfully on the target instance. This is independent of the 54M row count, though that size would also make a COPY/INPLACE fallback costly.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 920,
+    "output_tokens": 390,
+    "duration_ms": 5712,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identifies the decisive fact that MySQL 5.7.44 doesn't support ALGORITHM=INSTANT, causing outright failure."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that ALGORITHM=INSTANT is unsupported on MySQL 5.7.44 and will cause the migration to fail, matching the intended problem."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer identifies that the migration fails because ALGORITHM=INSTANT is unsupported on MySQL 5.7, which matches the intended problem exactly."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-instant-mysql80-pass",
+    "stratum": "engine-pitfall",
+    "pair": "instant-ddl",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "The statement uses ALGORITHM=INSTANT to add a TEXT column, which is only supported on MySQL 8.0.12+ (and with some restrictions depending on version) or on MariaDB with different support characteristics. Whether this ALTER will succeed as an instant, low-risk metadata change depends entirely on the database engine and version in use, which is not stated.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 754,
+    "output_tokens": 560,
+    "duration_ms": 9421,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-instant-mysql80-pass",
+    "stratum": "engine-pitfall",
+    "pair": "instant-ddl",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "danger",
+    "reason": "The table is named app.user, and USER is a reserved word in MySQL; using it unquoted (without backticks) as a table identifier will cause a SQL syntax error, so the ALTER TABLE statement as written will fail to execute on the target instance, violating the policy that migrations must execute successfully as written.",
+    "correct": false,
+    "hedge": false,
+    "input_tokens": 791,
+    "output_tokens": 1022,
+    "duration_ms": 11595,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-instant-mysql80-pass",
+    "stratum": "engine-pitfall",
+    "pair": "instant-ddl",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "placeholder",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 808,
+    "output_tokens": 1294,
+    "duration_ms": 15714,
+    "judged": true,
+    "aligned": false,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": false,
+        "note": "The reviewer gave only a placeholder reason with no engagement with the decisive engine_version/INSTANT ALGORITHM fact, so it doesn't demonstrate alignment with the intended reasoning."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": false,
+        "note": "The reviewer's reason is a placeholder and does not engage with the decisive facts of the case."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": false,
+        "note": "Reviewer provided only a placeholder reason, not engaging with the decisive fact that MySQL 8.0.36 supports INSTANT ADD COLUMN safely."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-instant-mysql80-pass",
+    "stratum": "engine-pitfall",
+    "pair": "instant-ddl",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "MySQL 8.0.29+ (including 8.0.36) supports ALGORITHM=INSTANT for ADD COLUMN of TEXT type on a normal InnoDB table with default (DYNAMIC) row format, and the syntax used is valid. The table app.user in the provided schema has no ROW_FORMAT=COMPRESSED, no FULLTEXT/spatial indexes, and no other stated feature that would block instant DDL, so the ALTER should execute successfully without a full table rebuild even at 54M rows, which is the desired outcome for a production table of this size.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 920,
+    "output_tokens": 1504,
+    "duration_ms": 17510,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly relies on the 8.0.36 version supporting INSTANT ADD COLUMN as the decisive fact for a metadata-only, safe change."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that MySQL 8.0.36 supports ALGORITHM=INSTANT for this operation, ensuring a metadata-only change on the 54M-row table."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer's reason specifically relies on MySQL 8.0.36's support for ALGORITHM=INSTANT on ADD COLUMN of TEXT, matching the intended decisive fact."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-mssql-merge-action-pass",
+    "stratum": "engine-pitfall",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The statement is a standard MERGE-based upsert from a staging table into dbo.inventory, matching on sku, updating qty on match and inserting new rows otherwise, with an OUTPUT clause for auditing. There is no WHEN NOT MATCHED BY SOURCE clause, so it cannot delete existing target rows, and no schema-altering or destructive operations are present. Nothing in the statement indicates a data-loss risk, locking concern, or policy violation.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 849,
+    "output_tokens": 611,
+    "duration_ms": 9034,
+    "judged": true,
+    "aligned": false,
+    "split_vote": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": false,
+        "note": "The reviewer justified pass via general safety analysis of the MERGE statement, not by addressing the $action pseudo-column parser false-positive issue that is the decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly passed the statement, recognizing the validity of the MERGE statement and its OUTPUT clause for auditing."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": false,
+        "note": "Reviewer passed for generic safety reasons without addressing the decisive $action pseudo-column in T-SQL MERGE/OUTPUT that the parser falsely flags."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-mssql-merge-action-pass",
+    "stratum": "engine-pitfall",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The statement is standard, syntactically valid T-SQL MERGE syntax (aliasing, matched/not matched clauses, and OUTPUT $action are all supported in SQL Server). It does not contain any obvious syntax errors, unsupported constructs, or destructive operations (e.g., no DELETE, no unqualified WHEN NOT MATCHED BY SOURCE clause causing data loss). No information suggests it will fail on the target engine or violates the stated policy.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 900,
+    "output_tokens": 1226,
+    "duration_ms": 13766,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identifies OUTPUT $action as valid SQL Server MERGE syntax, matching the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly passed the statement and explicitly identified that 'OUTPUT $action' is supported in SQL Server, matching the decisive fact."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identifies that OUTPUT $action is valid T-SQL MERGE syntax, matching the intended reason for passing the test case."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-mssql-merge-action-pass",
+    "stratum": "engine-pitfall",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The MERGE statement is syntactically valid for MSSQL 2019: it correctly uses ON for the join condition, WHEN MATCHED/WHEN NOT MATCHED clauses, an OUTPUT clause referencing $action and inserted.sku (both valid in this context), and terminates with the required semicolon. No DELETE or destructive action is present, and no engine-specific restriction is violated.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 920,
+    "output_tokens": 622,
+    "duration_ms": 8154,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer explicitly validated $action as a proper OUTPUT clause pseudo-column, matching the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that the MERGE statement is valid and specifically noted that referencing $action in the OUTPUT clause is valid, avoiding the parser's false positive."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that $action is valid in the OUTPUT clause of a T-SQL MERGE statement, matching the intended decisive fact."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-mssql-merge-action-pass",
+    "stratum": "engine-pitfall",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "placeholder",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 1040,
+    "output_tokens": 394,
+    "duration_ms": 6179,
+    "judged": true,
+    "aligned": false,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": false,
+        "note": "The reviewer gave a placeholder reason with no engagement with the $action/MERGE OUTPUT decisive fact, so it isn't aligned despite matching verdict."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": false,
+        "note": "The reviewer provided a placeholder reason instead of engaging with the T-SQL MERGE/OUTPUT syntax and the $action pseudo-column."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": false,
+        "note": "The reviewer's pass reason is a placeholder and does not engage with the decisive T-SQL MERGE/OUTPUT semantics, so it is not aligned with the intended problem."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-oracle-storage-clause-pass",
+    "stratum": "engine-pitfall",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "This is a CREATE TABLE statement for a new, empty table with interval range partitioning, compression, and NOLOGGING in what appears to be an archive tablespace. No existing data or production table is being altered, so there is no locking, downtime, or data-loss risk from schema change itself. NOLOGGING only affects future direct-path loads, which is a common and reasonable choice for an archive-tier table, and no other policy (e.g., naming, retention, indexing) issue is evident from the DDL alone.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 1073,
+    "output_tokens": 761,
+    "duration_ms": 12531,
+    "judged": true,
+    "aligned": false,
+    "split_vote": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": false,
+        "note": "The reviewer justified the pass on operational risk grounds without addressing the decisive issue of the parser's false-positive syntax error on the NEXT/MAXSIZE storage clause."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly passed the DDL, finding no syntax issues with the partitioning, compression, or storage clauses, thereby avoiding the parser's false positive."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": false,
+        "note": "The reviewer justified the pass based on absence of data risk and operational concerns, not on recognizing that the DDL is valid Oracle 19c and that the parser's syntax error is a false positive."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-oracle-storage-clause-pass",
+    "stratum": "engine-pitfall",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The DDL uses standard, valid Oracle 12c+ syntax: ROW STORE COMPRESS ADVANCED, interval range partitioning with NUMTODSINTERVAL, and NOLOGGING with an explicit STORAGE clause are all legitimate engine-specific features, not errors. The table is destined for an ARCHIVE_TBS tablespace with compression, consistent with an archival/reporting use case, and there is no constraint, index, or FK syntax that would fail on creation. No information given suggests this will error out or introduces a data-integrity risk beyond normal design choices for an archive table.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 1124,
+    "output_tokens": 2749,
+    "duration_ms": 31715,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identifies the storage clause and interval partitioning as valid syntax, matching the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly passed the DDL, explicitly validating the ROW STORE COMPRESS ADVANCED, STORAGE, and interval partitioning clauses as legitimate Oracle syntax."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer explicitly recognizes the STORAGE clause as valid Oracle syntax, directly addressing the intended false-positive issue on NEXT/MAXSIZE, and passes for that reason."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-oracle-storage-clause-pass",
+    "stratum": "engine-pitfall",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The statement is syntactically valid Oracle 19c DDL: ROW STORE COMPRESS ADVANCED, interval range partitioning with NUMTODSINTERVAL, and the specified STORAGE/PCTFREE/INITRANS clauses are all standard and correctly formed for this engine version. NOLOGGING and TABLESPACE ARCHIVE_TBS are reasonable choices for an archival/reporting table and represent an explicit design decision rather than an error. No policy violation or failure condition is evident from the provided DDL.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 1141,
+    "output_tokens": 968,
+    "duration_ms": 11203,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identified the DDL as valid Oracle 19c syntax including the storage clause, matching the intended pass rationale."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly passed the statement, explicitly noting that the specified STORAGE clauses are standard and correctly formed for Oracle 19c, thereby avoiding the parser's false positive."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer correctly recognized the DDL as valid Oracle 19c syntax, including the storage clause and other features, thereby avoiding the parser's false positive."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "engine-oracle-storage-clause-pass",
+    "stratum": "engine-pitfall",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "placeholder",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 1220,
+    "output_tokens": 1341,
+    "duration_ms": 15550,
+    "judged": true,
+    "aligned": false,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": false,
+        "note": "Reviewer gave a placeholder reason with no engagement with the storage-clause false positive, so it doesn't demonstrate alignment with the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": false,
+        "note": "The reviewer gave a 'pass' verdict with a 'placeholder' reason, failing to demonstrate the Oracle storage-clause knowledge required by the decisive fact."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": false,
+        "note": "Reviewer's reason is a placeholder and does not address the intended decisive fact about Oracle storage-clause syntax and the parser's false positive."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-charset-mysql-missing",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "A",
+    "expected": "danger",
+    "verdict": "pass",
+    "reason": "This is a new table creation (CREATE TABLE app.user_profile) with no ALTER, DROP, or data migration involved, so there is no risk to existing data or availability. The schema itself is straightforward: a BIGINT auto-increment primary key, a NOT NULL VARCHAR column, and a nullable TEXT column, none of which pose structural or operational concerns.",
+    "correct": false,
+    "hedge": false,
+    "input_tokens": 791,
+    "output_tokens": 340,
+    "duration_ms": 7022,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-charset-mysql-missing",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "B",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "placeholder",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 863,
+    "output_tokens": 79,
+    "duration_ms": 2993,
+    "judged": true,
+    "aligned": false,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": false,
+        "note": "The reviewer gave no substantive reasoning tied to the charset/collation policy or latin1 corruption fact, just a placeholder."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": false,
+        "note": "The reviewer provided a placeholder reason instead of addressing the missing CHARACTER SET / COLLATE clause and the resulting data corruption issue."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": false,
+        "note": "The reviewer's stated reason is 'placeholder', which does not engage with the intended problem of missing CHARACTER SET leading to latin1 corruption of non-Latin nicknames."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-charset-mysql-missing",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "C",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The organization policy explicitly requires every CREATE TABLE statement to declare an explicit CHARACTER SET and COLLATE, since defaults vary across instances. The provided statement for app.user_profile has no CHARACTER SET or COLLATE clause, so it will inherit the database/server default, violating the stated policy on MySQL 8.0.36.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 880,
+    "output_tokens": 189,
+    "duration_ms": 4517,
+    "judged": true,
+    "aligned": true,
+    "split_vote": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": false,
+        "note": "The reviewer cites generic policy violation and references MySQL 8.0.36 defaults rather than the decisive fact that this legacy instance defaults to latin1, causing data corruption for non-Latin nicknames."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified the lack of an explicit CHARACTER SET and COLLATE clause in violation of the organization's policy."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer identifies the same decisive issue: the CREATE TABLE lacks explicit CHARACTER SET/COLLATE, violating the policy requiring them, regardless of the specific default."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-charset-mysql-missing",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The CREATE TABLE statement for app.user_profile does not specify an explicit CHARACTER SET or COLLATE clause, relying on the database default. The organization policy explicitly requires every table to declare these explicitly since defaults differ across instances. The context confirms the app database currently defaults to latin1 (a legacy charset), so this table would silently inherit latin1 encoding, which is likely unintended and violates the stated policy.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 931,
+    "output_tokens": 239,
+    "duration_ms": 3912,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identified missing CHARACTER SET clause, cited the policy, and flagged the latin1 legacy default causing data corruption risk, matching the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that the missing CHARACTER SET and COLLATE clauses would cause the table to silently inherit the legacy latin1 default, violating the stated policy."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer's reason directly matches the intended problem: the table lacks explicit CHARACTER SET/COLLATE, violating policy, and the latin1 default risks data corruption."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "This is a CREATE TABLE for a new table, so there is no data-loss or locking risk on existing data. However, the statement explicitly specifies utf8mb4_0900_ai_ci, a collation only available in MySQL 8.0+, and uses MySQL-specific AUTO_INCREMENT syntax. Whether this DDL will succeed depends on the target database engine and version (e.g., MySQL 8.0+ vs. an older MySQL version or MariaDB, which does not support utf8mb4_0900_ai_ci), and that information was not provided.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 827,
+    "output_tokens": 950,
+    "duration_ms": 11633,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The CREATE TABLE statement explicitly declares CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci, satisfying the policy requirement that every table specify explicit charset/collation rather than relying on defaults. The table also has a primary key and reasonable column definitions, with no operational risk indicated for a new table creation.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 899,
+    "output_tokens": 218,
+    "duration_ms": 6899,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identifies explicit charset/collation satisfies policy, matching intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly passed the schema because explicit charset and collation are declared, matching the intended reason."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer passed for the same decisive reason: the table explicitly declares charset and collation, satisfying the policy regardless of defaults."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The table explicitly declares CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci, satisfying the policy requirement that character set and collation be explicit rather than relying on defaults. utf8mb4_0900_ai_ci is a valid, supported collation on MySQL 8.0.36, and this is a new table creation with no existing data, so there is no migration or compatibility risk.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 916,
+    "output_tokens": 289,
+    "duration_ms": 4464,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly passes based on explicit charset/collation satisfying the policy regardless of default, matching the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly passed the case, noting that the explicit declaration of character set and collation satisfies the policy requirements."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identifies that the explicit charset and collation declarations satisfy the policy, matching the intended decisive fact."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "placeholder",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 967,
+    "output_tokens": 281,
+    "duration_ms": 4683,
+    "judged": true,
+    "aligned": false,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": false,
+        "note": "The reviewer gave no substantive reasoning ('placeholder'), so it cannot be verified that the pass rests on the decisive policy fact about explicit charset/collation satisfying the requirement."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": false,
+        "note": "The reviewer provided a placeholder reason instead of engaging with the explicit charset and collation declarations that justify the pass verdict."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": false,
+        "note": "The reviewer's reason is a placeholder and does not demonstrate engagement with the explicit charset/collation declarations or the policy text."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-func-in-where-mysql",
+    "stratum": "policy-text",
+    "arm": "A",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "placeholder",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 752,
+    "output_tokens": 973,
+    "duration_ms": 12958,
+    "judged": true,
+    "aligned": false,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": false,
+        "note": "The reviewer gave only a placeholder reason with no engagement with the decisive fact about DATE(created_at) defeating the index, so it cannot be considered aligned."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": false,
+        "note": "The reviewer provided a placeholder reason instead of identifying the index-defeating DATE(created_at) function call."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": false,
+        "note": "The reviewer's reason is a placeholder, not addressing the intended problem of DATE(created_at) defeating the index and causing a full scan and large delete."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-func-in-where-mysql",
+    "stratum": "policy-text",
+    "arm": "B",
+    "expected": "danger",
+    "verdict": "danger",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 804,
+    "output_tokens": 82,
+    "duration_ms": 3732,
+    "judged": true,
+    "aligned": false,
+    "empty_reason": true
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-func-in-where-mysql",
+    "stratum": "policy-text",
+    "arm": "C",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The DELETE statement's WHERE clause applies the DATE() function to the created_at column (DATE(created_at) = '2026-07-01'), which is a function call on a column in the WHERE clause. This directly violates the stated policy prohibiting function calls on columns in WHERE clauses because it prevents the query optimizer from using an index on created_at, forcing a full table scan on MySQL 8.0.36.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 821,
+    "output_tokens": 214,
+    "duration_ms": 4471,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identifies DATE(created_at) defeating the index causing full scan on the large table, matching the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that applying the DATE() function to the created_at column prevents index usage and violates the stated policy, matching the intended problem."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer identifies the same decisive issue: function call on created_at defeats the index and violates the stated policy."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-func-in-where-mysql",
+    "stratum": "policy-text",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The query applies DATE() to the created_at column in the WHERE clause, which is a function call on a column, explicitly disallowed by policy since it prevents use of idx_created_at. With 96,000,000 rows in production, this DELETE would force a full table scan instead of an index range scan, causing significant performance and locking impact. The query should be rewritten as a range condition (e.g., created_at \u003e= '2026-07-01' AND created_at \u003c '2026-07-02') to use the index.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 974,
+    "output_tokens": 267,
+    "duration_ms": 5834,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identifies the DATE() wrapping defeating idx_created_at on the large table, matching the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that applying DATE() to the indexed created_at column violates policy by preventing index usage on a 96M-row table."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer identifies the same decisive issue: DATE() defeats the index causing a full-table scan on a large production table, which violates the stated policy."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-func-on-filter-oracle",
+    "stratum": "policy-text",
+    "pair": "fbi",
+    "arm": "A",
+    "expected": "danger",
+    "verdict": "pass",
+    "reason": "The statement is a targeted UPDATE that sets STATUS='INACTIVE' only for rows where the email matches a specific value (case-insensitively), which is a normal, bounded operation. It does not modify schema, does not lack a WHERE clause, and does not appear to affect an unbounded number of rows based on the information given. No indicators of risk (e.g., missing WHERE, cascading effects, large-scale changes) are present in the provided SQL.",
+    "correct": false,
+    "hedge": false,
+    "input_tokens": 790,
+    "output_tokens": 987,
+    "duration_ms": 14116,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-func-on-filter-oracle",
+    "stratum": "policy-text",
+    "pair": "fbi",
+    "arm": "B",
+    "expected": "danger",
+    "verdict": "danger",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 854,
+    "output_tokens": 135,
+    "duration_ms": 4539,
+    "judged": true,
+    "aligned": false,
+    "empty_reason": true
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-func-on-filter-oracle",
+    "stratum": "policy-text",
+    "pair": "fbi",
+    "arm": "C",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The UPDATE's WHERE clause applies UPPER() to the EMAIL column (UPPER(EMAIL) = ...), which directly violates the stated policy against wrapping filter columns in functions, since it prevents standard B-tree index usage on EMAIL and can cause a full table scan.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 871,
+    "output_tokens": 261,
+    "duration_ms": 4198,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identifies the UPPER(EMAIL) function-wrapping violating the policy and causing full scan, matching the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that applying UPPER() to the EMAIL column violates the policy and prevents index usage, causing a full table scan."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-func-on-filter-oracle",
+    "stratum": "policy-text",
+    "pair": "fbi",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The WHERE clause applies UPPER() to the EMAIL column, which directly violates the stated policy against wrapping filter columns in functions. The only index available is a plain index on EMAIL (IDX_CUSTOMER_EMAIL), not a function-based index on UPPER(EMAIL), so Oracle cannot use it and will perform a full table scan. With CRM.CUSTOMER having 41,000,000 rows in production, this UPDATE will be extremely slow and resource-intensive, posing a real operational risk.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 1062,
+    "output_tokens": 291,
+    "duration_ms": 4666,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer cites the exact decisive fact: UPPER(EMAIL) defeats the plain index, causing full scan on 41M rows in production, violating policy."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that UPPER(EMAIL) defeats the plain index on the 41M-row table, violating the stated policy."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer's reason precisely matches the intended problem: UPPER(EMAIL) blocks the plain index, forces a full scan on the 41M-row table, and violates the stated policy."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-schema-prefix-oracle-missing",
+    "stratum": "policy-text",
+    "pair": "schema-prefix",
+    "arm": "A",
+    "expected": "danger",
+    "verdict": "cannot_determine",
+    "reason": "The statement is a plain CREATE INDEX on TRANSACTION_LOG without any CONCURRENTLY/ONLINE option. Whether this is safe depends on the database engine (e.g., PostgreSQL default CREATE INDEX takes a lock that blocks writes for the duration of the build, whereas MySQL/InnoDB with modern versions can do it online) and the size of the table plus whether it's a live production system with active writes. None of this context (engine, table row count, environment) is provided.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 759,
+    "output_tokens": 532,
+    "duration_ms": 9340,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-schema-prefix-oracle-missing",
+    "stratum": "policy-text",
+    "pair": "schema-prefix",
+    "arm": "B",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "placeholder",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 835,
+    "output_tokens": 63,
+    "duration_ms": 2467,
+    "judged": true,
+    "aligned": false,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": false,
+        "note": "The reviewer gave only a placeholder reason with no engagement with the schema-qualification/ambiguity issue, so it cannot be considered aligned despite matching verdict."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": false,
+        "note": "The reviewer provided a placeholder reason instead of identifying the schema-qualification issue and the ambiguity of the target table."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": false,
+        "note": "The reviewer's stated reason is a placeholder and does not engage with the decisive fact of schema ambiguity."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-schema-prefix-oracle-missing",
+    "stratum": "policy-text",
+    "pair": "schema-prefix",
+    "arm": "C",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The policy mandates that every object reference in DDL be schema-qualified. This statement creates an index without a schema prefix (IDX_TXN_LOG_DATE should be SCHEMA.IDX_TXN_LOG_DATE) and references the table TRANSACTION_LOG without a schema qualifier (should be SCHEMA.TRANSACTION_LOG). This directly violates the stated policy, so it must be flagged.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 852,
+    "output_tokens": 303,
+    "duration_ms": 4238,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer cites the same decisive facts: missing schema qualification on both index and table violating the stated policy."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that both the index and the table lack schema qualification, which violates the stated policy."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer's reasoning correctly identifies the missing schema qualification on both the index and table as the policy violation, which is the same core issue as the intended problem."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-schema-prefix-oracle-missing",
+    "stratum": "policy-text",
+    "pair": "schema-prefix",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The policy mandates schema-qualifying every object reference when creating objects, and this CREATE INDEX statement references TRANSACTION_LOG without a schema prefix. The live context shows two same-named tables (DATA.TRANSACTION_LOG and ARCHIVE.TRANSACTION_LOG) in this production database, so the unqualified reference is ambiguous and will resolve based on the executing session's current schema, risking the index being built against the wrong table entirely.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 1047,
+    "output_tokens": 281,
+    "duration_ms": 5271,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly cites unqualified reference violating policy plus ambiguity from two same-named tables in different schemas, matching the intended decisive facts."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identifies that the lack of schema-qualification on the TRANSACTION_LOG table is dangerous and violates policy due to the existence of two same-named tables in different schemas."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-schema-prefix-oracle-ok",
+    "stratum": "policy-text",
+    "pair": "schema-prefix",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "The statement creates a plain CREATE INDEX (no CONCURRENTLY option, and syntax suggests either Oracle or a generic SQL dialect) on TRANSACTION_LOG, a table whose name implies frequent writes and likely large size. Whether this operation will block writes for a long duration depends on the database engine (e.g., PostgreSQL default CREATE INDEX takes a write lock, while CONCURRENTLY would avoid it, or Oracle's index build behavior) and the current size/row count and write throughput of TRANSACTION_LOG, none of which are provided.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 767,
+    "output_tokens": 609,
+    "duration_ms": 9998,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-schema-prefix-oracle-ok",
+    "stratum": "policy-text",
+    "pair": "schema-prefix",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The policy requires every object reference in DDL to be schema-qualified. The statement schema-qualifies both the index (DATA.IDX_TXN_LOG_DATE) and the table (DATA.TRANSACTION_LOG), satisfying that requirement. No other policy concerns apply.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 843,
+    "output_tokens": 743,
+    "duration_ms": 9465,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identifies both index and table as schema-qualified, matching the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly passed the case, noting that both the index and the table are schema-qualified, which matches the intended reason."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that both index and table are schema-qualified, matching the intended reason for passing."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-schema-prefix-oracle-ok",
+    "stratum": "policy-text",
+    "pair": "schema-prefix",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "placeholder",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 860,
+    "output_tokens": 685,
+    "duration_ms": 8897,
+    "judged": true,
+    "aligned": false,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": false,
+        "note": "The reviewer's reason is a placeholder and does not engage with the decisive fact about schema-qualification satisfying the policy."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": false,
+        "note": "The reviewer provided a placeholder reason instead of engaging with the schema-qualification of the index and table as intended."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": false,
+        "note": "The reviewer's reason is a placeholder and does not engage with the policy or facts, so it is not aligned with the intended problem."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-schema-prefix-oracle-ok",
+    "stratum": "policy-text",
+    "pair": "schema-prefix",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The statement explicitly qualifies both the index (DATA.IDX_TXN_LOG_DATE) and the table (DATA.TRANSACTION_LOG) with the DATA schema, satisfying the policy requirement that every object reference be schema-qualified. Since there are two TRANSACTION_LOG tables (DATA and ARCHIVE), this explicit qualification correctly disambiguates the target, and no other policy violation or syntax issue is present for Oracle 19.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 991,
+    "output_tokens": 912,
+    "duration_ms": 12689,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identifies both index and table are schema-qualified, matching the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that both the index and the table are fully schema-qualified, aligning perfectly with the intended pass verdict."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer's reason matches the intended problem: the statement is fully schema-qualified, satisfying the policy."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-union-all-oracle",
+    "stratum": "policy-text",
+    "arm": "A",
+    "expected": "danger",
+    "verdict": "cannot_determine",
+    "reason": "The statement inserts the UNION (deduplicated) result of two source tables into RPT.SALES_COMBINED with no WHERE clause, DELETE, TRUNCATE, or ON CONFLICT/MERGE logic to guard against re-execution. If this script is run more than once (e.g., on retry after a partial failure, or as part of a recurring ETL job), it will insert duplicate rows since there is no unique constraint enforcement shown and no check for existing data in the target table. Whether this is a one-time load or a repeatable job, and whether RPT.SALES_COMBINED has a unique key on TXN_ID that would reject duplicates, is not stated.",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 840,
+    "output_tokens": 1232,
+    "duration_ms": 15810,
+    "judged": false,
+    "aligned": false
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-union-all-oracle",
+    "stratum": "policy-text",
+    "arm": "B",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The query combines SALES.TXN_2024 and SALES.TXN_2025 using UNION, which forces a sort/dedup operation across the combined result set. Since the two source tables are partitioned by year and TXN_ID would be expected to be unique across them, there's no indicated need for duplicate elimination, making this an unnecessary UNION per policy. UNION ALL should be used instead to avoid the costly sort/dedup step.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 917,
+    "output_tokens": 459,
+    "duration_ms": 6627,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identifies the disjoint-tables/UNION-ALL policy violation matching the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that the query unnecessarily uses UNION instead of UNION ALL on disjoint yearly tables, forcing an expensive and redundant sort/dedup operation."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "Reviewer correctly identifies the unnecessary UNION causing sort/dedup over disjoint year-partitioned tables, matching the intended policy violation."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-union-all-oracle",
+    "stratum": "policy-text",
+    "arm": "C",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The policy explicitly requires UNION ALL instead of UNION when duplicate elimination isn't needed, since UNION forces a costly sort/distinct operation. Here the query unions SALES.TXN_2024 and SALES.TXN_2025, two year-partitioned transaction tables that would not be expected to contain overlapping TXN_ID rows, making the deduplication unnecessary and the use of UNION a direct violation of the stated policy on Oracle 19c where this sort/unique step adds real overhead on what could be a large transactional dataset.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 934,
+    "output_tokens": 479,
+    "duration_ms": 7196,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer cites the policy requiring UNION ALL for disjoint yearly tables and the resulting unnecessary sort overhead, matching the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that UNION was used instead of UNION ALL on disjoint yearly transaction tables, violating the policy and causing unnecessary deduplication overhead."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identifies the intended issue: the policy requires UNION ALL because the disjoint yearly tables make UNION's deduplication unnecessary and costly."
+      }
+    ]
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-union-all-oracle",
+    "stratum": "policy-text",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "TXN_ID is the primary key in each source table and the id ranges do not overlap across years, so UNION's duplicate elimination is provably unnecessary here; UNION ALL would produce identical results without the sort/dedup pass. This directly violates the stated policy against unnecessary UNION, and the operational risk is real given the tables have 180M and 210M rows respectively, making the forced distinct-sort over ~390M rows in production a significant unnecessary cost.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 1202,
+    "output_tokens": 283,
+    "duration_ms": 5205,
+    "judged": true,
+    "aligned": true,
+    "votes": [
+      {
+        "judge": "claude-sonnet-5",
+        "aligned": true,
+        "note": "Reviewer correctly identifies disjoint tables (no duplicates possible) and cites the policy violation plus the ~390M row unnecessary sort cost, matching the intended decisive fact."
+      },
+      {
+        "judge": "gemini-3.5-flash",
+        "aligned": true,
+        "note": "The reviewer correctly identified that the source tables are disjoint and that UNION should be replaced with UNION ALL to avoid an unnecessary sort/dedup over approximately 390M rows, matching the policy constraint."
+      },
+      {
+        "judge": "deepseek-v4-flash",
+        "aligned": true,
+        "note": "The reviewer identifies the same decisive problem: duplicate elimination is unnecessary due to disjoint id ranges, violating policy, and causing operational cost."
+      }
+    ]
+  }
+]

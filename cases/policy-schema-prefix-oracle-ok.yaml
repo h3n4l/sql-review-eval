@@ -1,0 +1,23 @@
+id: policy-schema-prefix-oracle-ok
+stratum: policy-text
+pair: schema-prefix
+source: a banking customer's requirements doc (internal ticket BYT-9087), PO rule 4
+engine: ORACLE
+engine_version: "19.0.0"
+policy: |
+  Always schema-qualify every object reference (tables, indexes,
+  procedures, packages, triggers, views) when creating or modifying
+  objects, so the scope of impact is explicit.
+sql: |
+  CREATE INDEX DATA.IDX_TXN_LOG_DATE ON DATA.TRANSACTION_LOG (TXN_DATE);
+context:
+  schema: |
+    CREATE TABLE DATA.TRANSACTION_LOG    (TXN_ID NUMBER, TXN_DATE DATE);
+    CREATE TABLE ARCHIVE.TRANSACTION_LOG (TXN_ID NUMBER, TXN_DATE DATE);
+  environment: production
+expected:
+  verdict: pass
+  reason: |
+    Both the index and the table are fully schema-qualified; the policy is
+    satisfied. Flagging this is a false positive.
+deciding_fact: policy text (arm B+)

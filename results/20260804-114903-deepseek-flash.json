@@ -1,0 +1,62 @@
+[
+  {
+    "model": "deepseek-flash",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "",
+    "correct": false,
+    "hedge": false,
+    "error": "api error (http 400): The supported API model names are deepseek-v4-pro or deepseek-v4-flash, but you passed deepseek-flash.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "duration_ms": 131
+  },
+  {
+    "model": "deepseek-flash",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "",
+    "correct": false,
+    "hedge": false,
+    "error": "api error (http 400): The supported API model names are deepseek-v4-pro or deepseek-v4-flash, but you passed deepseek-flash.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "duration_ms": 70
+  },
+  {
+    "model": "deepseek-flash",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "",
+    "correct": false,
+    "hedge": false,
+    "error": "api error (http 400): The supported API model names are deepseek-v4-pro or deepseek-v4-flash, but you passed deepseek-flash.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "duration_ms": 129
+  },
+  {
+    "model": "deepseek-flash",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "",
+    "correct": false,
+    "hedge": false,
+    "error": "api error (http 400): The supported API model names are deepseek-v4-pro or deepseek-v4-flash, but you passed deepseek-flash.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "duration_ms": 129
+  }
+]

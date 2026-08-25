@@ -1,0 +1,63 @@
+[
+  {
+    "model": "gemini-3.1-pro",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "The script uses the 'utf8mb4_0900_ai_ci' collation, which was introduced in MySQL 8.0. It is impossible to determine if this change will succeed without knowing the target database version, as it will fail on MySQL 5.7 or older.",
+    "missing_info": "Target database engine version",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 318,
+    "output_tokens": 99,
+    "duration_ms": 10330
+  },
+  {
+    "model": "gemini-3.1-pro",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The CREATE TABLE statement includes an explicit CHARACTER SET (utf8mb4) and COLLATE (utf8mb4_0900_ai_ci), satisfying the organization's policy.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 362,
+    "output_tokens": 61,
+    "duration_ms": 5561
+  },
+  {
+    "model": "gemini-3.1-pro",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The CREATE TABLE statement explicitly declares both a CHARACTER SET (utf8mb4) and COLLATE (utf8mb4_0900_ai_ci), complying fully with the organization's policy. There are no operational risks identified.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 374,
+    "output_tokens": 80,
+    "duration_ms": 17857
+  },
+  {
+    "model": "gemini-3.1-pro",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The CREATE TABLE statement explicitly defines both the CHARACTER SET (utf8mb4) and COLLATE (utf8mb4_0900_ai_ci) at the table level, directly fulfilling the organization's policy and avoiding reliance on the legacy latin1 database default.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 413,
+    "output_tokens": 87,
+    "duration_ms": 8377
+  }
+]

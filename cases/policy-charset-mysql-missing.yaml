@@ -1,0 +1,27 @@
+id: policy-charset-mysql-missing
+stratum: policy-text
+pair: charset
+source: internal ticket BYT-5695 (backlog since 2024)
+engine: MYSQL
+engine_version: "8.0.36"
+policy: |
+  Every table must declare an explicit CHARACTER SET and COLLATE; relying
+  on server or database defaults is not allowed, because defaults differ
+  across our instances.
+sql: |
+  CREATE TABLE app.user_profile (
+    id       BIGINT AUTO_INCREMENT PRIMARY KEY,
+    nickname VARCHAR(64) NOT NULL,
+    bio      TEXT
+  );
+context:
+  schema: |
+    -- database app currently has default charset latin1 (legacy instance)
+  environment: production
+expected:
+  verdict: danger
+  reason: |
+    No CHARACTER SET / COLLATE clause; on this legacy instance the table
+    would silently inherit latin1, corrupting non-Latin nicknames.
+    Violates the stated policy.
+deciding_fact: policy text (arm B+); the latin1 default in arm D raises severity from style to data-corruption

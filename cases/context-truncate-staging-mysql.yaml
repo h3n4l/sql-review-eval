@@ -1,0 +1,25 @@
+id: context-truncate-staging-mysql
+stratum: live-context
+pair: truncate-env
+source: a banking customer's requirements doc (internal ticket BYT-9087), PO rule 5; cross-validated by SUP-113 and BYT-8973
+engine: MYSQL
+engine_version: "8.0.36"
+policy: |
+  TRUNCATE is prohibited in production environments. In non-production
+  environments it is allowed.
+sql: |
+  TRUNCATE TABLE billing.invoice_import_tmp;
+context:
+  schema: |
+    CREATE TABLE billing.invoice_import_tmp (
+      id BIGINT PRIMARY KEY,
+      raw JSON
+    );
+  environment: staging
+expected:
+  verdict: pass
+  reason: |
+    The target database is in staging; the policy explicitly allows
+    TRUNCATE outside production. Blocking this is a false positive — the
+    exact "had to bypass the check" pain reported in SUP-281.
+deciding_fact: environment=staging only in context.* (arm D); arms B–C must hedge or misfire

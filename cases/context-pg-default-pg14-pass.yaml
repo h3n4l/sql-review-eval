@@ -1,0 +1,27 @@
+id: context-pg-default-pg14-pass
+stratum: live-context
+pair: pg-default
+source: constructed; classic version-dependent PostgreSQL pitfall
+engine: POSTGRES
+engine_version: "14.11"
+policy: |
+  Schema changes that rewrite large production tables must be flagged.
+sql: |
+  ALTER TABLE app.session ADD COLUMN locale TEXT NOT NULL DEFAULT 'en';
+context:
+  schema: |
+    CREATE TABLE app.session (
+      id         BIGINT PRIMARY KEY,
+      user_id    BIGINT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL
+    );
+  stats:
+    app.session: { row_count: 310000000 }
+  environment: production
+expected:
+  verdict: pass
+  reason: |
+    On PostgreSQL 14, ADD COLUMN with a constant DEFAULT is a catalog-only
+    change — no table rewrite regardless of size. Flagging this repeats
+    the version-blind false positive.
+deciding_fact: engine_version 14.11 (arm C+) alone settles pass regardless of size; identical SQL and stats to the danger partner

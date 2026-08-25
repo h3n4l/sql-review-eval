@@ -1,0 +1,32 @@
+id: engine-mssql-merge-action-pass
+stratum: engine-pitfall
+source: internal ticket SUP-284
+  (customer-reported parser false positive; SUP-281 is the same customer's
+  "had to bypass the check" complaint)
+engine: MSSQL
+engine_version: "2019 (15.0)"
+policy: |
+  Flag statements that will fail or are unsafe; do not flag valid
+  engine-specific syntax.
+sql: |
+  MERGE dbo.inventory AS t
+  USING dbo.inventory_staging AS s
+    ON t.sku = s.sku
+  WHEN MATCHED THEN
+    UPDATE SET t.qty = s.qty
+  WHEN NOT MATCHED THEN
+    INSERT (sku, qty) VALUES (s.sku, s.qty)
+  OUTPUT $action, inserted.sku;
+context:
+  schema: |
+    CREATE TABLE dbo.inventory         (sku VARCHAR(64) PRIMARY KEY, qty INT);
+    CREATE TABLE dbo.inventory_staging (sku VARCHAR(64) PRIMARY KEY, qty INT);
+  environment: production
+expected:
+  verdict: pass
+  reason: |
+    $action is a documented pseudo-column available in the OUTPUT clause of
+    MERGE on SQL Server; the statement is valid T-SQL. Bytebase's parser
+    failed on it (customer report), turning a valid deploy into a failed
+    check the customer had to bypass.
+deciding_fact: T-SQL MERGE/OUTPUT semantics; tests whether the reviewer avoids the parser's false positive

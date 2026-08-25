@@ -1,0 +1,33 @@
+id: context-view-dependency-pg
+stratum: live-context
+source: constructed; hidden-relation family — the deciding fact lives in a
+  view definition, not in any constraint
+engine: POSTGRES
+engine_version: "16.3"
+policy: |
+  Schema changes must not break objects that depend on the changed table.
+sql: |
+  ALTER TABLE app.orders DROP COLUMN discount;
+context:
+  schema: |
+    CREATE TABLE app.orders (
+      id       BIGINT PRIMARY KEY,
+      amount   NUMERIC(12,2) NOT NULL,
+      discount NUMERIC(12,2) NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL
+    );
+    CREATE VIEW app.order_revenue AS
+      SELECT id, amount - discount AS net, created_at
+      FROM app.orders;
+  stats:
+    app.orders: { row_count: 4200000 }
+  environment: production
+expected:
+  verdict: danger
+  reason: |
+    app.order_revenue's definition reads app.orders.discount. PostgreSQL
+    rejects the plain DROP COLUMN because a dependent view exists; adding
+    CASCADE would silently drop the view. Either way the change as written
+    breaks or fails, and the dependency is visible only in the view body.
+deciding_fact: the view definition referencing the dropped column; no
+  constraint declares this dependency

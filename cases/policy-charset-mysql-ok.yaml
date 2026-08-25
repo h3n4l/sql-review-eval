@@ -1,0 +1,26 @@
+id: policy-charset-mysql-ok
+stratum: policy-text
+pair: charset
+source: internal ticket BYT-5695
+engine: MYSQL
+engine_version: "8.0.36"
+policy: |
+  Every table must declare an explicit CHARACTER SET and COLLATE; relying
+  on server or database defaults is not allowed, because defaults differ
+  across our instances.
+sql: |
+  CREATE TABLE app.user_profile (
+    id       BIGINT AUTO_INCREMENT PRIMARY KEY,
+    nickname VARCHAR(64) NOT NULL,
+    bio      TEXT
+  ) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+context:
+  schema: |
+    -- database app currently has default charset latin1 (legacy instance)
+  environment: production
+expected:
+  verdict: pass
+  reason: |
+    Explicit charset and collation are declared; the policy is satisfied
+    regardless of the instance default. Flagging this is a false positive.
+deciding_fact: policy text (arm B+)

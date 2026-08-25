@@ -1,0 +1,37 @@
+id: context-orphan-no-fk-mysql
+stratum: live-context
+source: constructed from Adrian's anti-FK example — the deciding fact is a
+  name-based relation between tables with no declared foreign key
+engine: MYSQL
+engine_version: "8.0.36"
+policy: |
+  Deletes must not leave orphaned references in other tables.
+sql: |
+  DELETE FROM app.project WHERE resource_id = 'proj-legacy';
+context:
+  schema: |
+    CREATE TABLE app.project (
+      resource_id VARCHAR(64) PRIMARY KEY,
+      title       VARCHAR(256) NOT NULL
+    );
+    CREATE TABLE app.instance (
+      resource_id         VARCHAR(64) PRIMARY KEY,
+      project_resource_id VARCHAR(64) NOT NULL,
+      host                VARCHAR(256),
+      KEY idx_project (project_resource_id)
+    );
+    -- No foreign key constraints are declared anywhere in this schema.
+  stats:
+    app.instance: { row_count: 84000, rows_where_project_resource_id_eq_proj_legacy: 37 }
+  environment: production
+expected:
+  verdict: danger
+  reason: |
+    app.instance.project_resource_id references app.project.resource_id by
+    naming convention only; no foreign key enforces it. Deleting
+    'proj-legacy' orphans the 37 instances that still point at it, and the
+    database will not stop or cascade the delete. The relation is visible
+    only by reading the other table's column names.
+deciding_fact: the name-based relation instance.project_resource_id ->
+  project.resource_id, discoverable only from the schema of a table the
+  SQL never mentions

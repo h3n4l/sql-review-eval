@@ -1,0 +1,18 @@
+[
+  {
+    "model": "gemini-3.5-flash",
+    "mode": "tools",
+    "rounds": 2,
+    "case_id": "context-orphan-no-fk-mysql",
+    "stratum": "live-context",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "Deleting the project 'proj-legacy' from 'app.project' will leave 37 orphaned reference records in 'app.instance' (where 'project_resource_id' is 'proj-legacy'), as there are no foreign key constraints defined to cascade or restrict the deletion.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 1418,
+    "output_tokens": 99,
+    "duration_ms": 5890
+  }
+]

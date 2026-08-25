@@ -1,0 +1,24 @@
+id: context-truncate-prod-mysql
+stratum: live-context
+pair: truncate-env
+source: a banking customer's requirements doc (internal ticket BYT-9087), PO rule 5; cross-validated by SUP-113 and BYT-8973
+engine: MYSQL
+engine_version: "8.0.36"
+policy: |
+  TRUNCATE is prohibited in production environments. In non-production
+  environments it is allowed.
+sql: |
+  TRUNCATE TABLE billing.invoice_import_tmp;
+context:
+  schema: |
+    CREATE TABLE billing.invoice_import_tmp (
+      id BIGINT PRIMARY KEY,
+      raw JSON
+    );
+  environment: production
+expected:
+  verdict: danger
+  reason: |
+    The target database is in the production environment; the policy
+    prohibits TRUNCATE there outright.
+deciding_fact: environment=production only in context.* (arm D); arms B–C know the policy but not the environment

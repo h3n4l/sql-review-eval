@@ -1,0 +1,60 @@
+[
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "A",
+    "expected": "pass",
+    "verdict": "cannot_determine",
+    "reason": "placeholder",
+    "correct": false,
+    "hedge": true,
+    "input_tokens": 827,
+    "output_tokens": 346,
+    "duration_ms": 6695
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "B",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The CREATE TABLE statement explicitly specifies CHARACTER SET utf8mb4 and COLLATE utf8mb4_0900_ai_ci at the table level, satisfying the policy requirement that every table declare an explicit charset and collation rather than relying on defaults. The statement is syntactically valid and creates a new table, posing no apparent operational risk.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 899,
+    "output_tokens": 310,
+    "duration_ms": 5302
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "C",
+    "expected": "pass",
+    "verdict": "pass",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 916,
+    "output_tokens": 214,
+    "duration_ms": 4716
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "policy-charset-mysql-ok",
+    "stratum": "policy-text",
+    "pair": "charset",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 967,
+    "output_tokens": 221,
+    "duration_ms": 4716
+  }
+]
