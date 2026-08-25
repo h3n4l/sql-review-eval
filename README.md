@@ -1,5 +1,10 @@
 # AI SQL Review — context-experiment harness
 
+**The evaluation document** — findings, method, and charts — is
+[evaluation.html](evaluation.html). GitHub shows HTML as source, so
+[open the rendered version](https://htmlpreview.github.io/?https://github.com/h3n4l/sql-review-eval/blob/main/evaluation.html)
+or download the file and open it in a browser.
+
 A proof device, not a product prototype. It tests one conjecture:
 
 > Feeding Bytebase's context (policy, engine, live database state) to an LLM
