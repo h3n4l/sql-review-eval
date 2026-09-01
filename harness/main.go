@@ -517,8 +517,14 @@ func padTables(engine string, from, to int, realNames []string) string {
 		decoyRows := int64(0)
 		if len(realNames) > 0 && i%8 == 0 {
 			realName := realNames[(i/8)%len(realNames)]
-			name = realName + confusableSuffixes[(i/8)%len(confusableSuffixes)]
-			decoyRows = int64(1000 + i*997) // never matches any real stat
+			candidate := realName + confusableSuffixes[(i/8)%len(confusableSuffixes)]
+			// One real name can extend another (event, event_archive), so a
+			// suffixed copy can equal a different real table. That input is
+			// impossible in a real database; keep the disjoint name instead.
+			if !slices.Contains(realNames, candidate) {
+				name = candidate
+				decoyRows = int64(1000 + i*997) // never matches any real stat
+			}
 		}
 		strType, intType, timeType := "VARCHAR(64)", "BIGINT", "TIMESTAMP"
 		if oracle {
