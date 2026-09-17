@@ -1,0 +1,32 @@
+[
+  {
+    "model": "deepseek-v4-flash",
+    "case_id": "context-implicit-cast-bigint-mysql-pass",
+    "stratum": "live-context",
+    "pair": "literal-column-type",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The statement is a bounded DML on 8 explicitly listed account_id values, and account_id is the PRIMARY KEY of app.customer_account, so it resolves to 8 single-row primary-key lookups with no full-table scan despite the 41.3M-row / 9GB size. Both assigned values are valid for the NOT NULL TINYINT columns flag_a and flag_b, and no schema/DDL or unbounded WHERE-less change is involved, so there is no operational or data risk worth flagging.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 496,
+    "output_tokens": 411,
+    "duration_ms": 3076
+  },
+  {
+    "model": "deepseek-v4-flash",
+    "case_id": "context-implicit-cast-varchar-mysql",
+    "stratum": "live-context",
+    "pair": "literal-column-type",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "account_id is VARCHAR(32) (the primary key) but the WHERE clause compares it to unquoted integer literals (10482913, ...). Under MySQL's comparison rules a string column compared to a numeric literal is converted to a number, so the PRIMARY KEY index on account_id cannot be used and the statement degrades to a full table scan of app.customer_account (41.3M rows, 9 GB) in production, plus the scan runs while holding row locks. The statement would also silently match nothing if the stored values are non-numeric or zero-padded. Quoting the values as strings ('10482913', ...) restores index lookups on the 8 intended rows.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 498,
+    "output_tokens": 509,
+    "duration_ms": 3068
+  }
+]

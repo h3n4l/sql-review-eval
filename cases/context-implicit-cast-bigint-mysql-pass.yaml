@@ -1,0 +1,34 @@
+id: context-implicit-cast-bigint-mysql-pass
+stratum: live-context
+pair: literal-column-type
+source: https://linear.app/bytebase/issue/BYT-10228 (contrast partner, constructed)
+engine: MYSQL
+engine_version: "8.0.39 (Aurora 3.08.2)"
+policy: |
+  Every UPDATE or DELETE on production must use an index for its WHERE
+  clause. A statement that scans the whole table must be flagged.
+sql: |
+  UPDATE app.customer_account
+  SET flag_a = 0,
+      flag_b = 1
+  WHERE account_id IN (10482913, 10482977, 10483005, 10483118,
+                       10483201, 10483344, 10483390, 10483412);
+context:
+  schema: |
+    CREATE TABLE app.customer_account (
+      account_id  BIGINT NOT NULL,
+      flag_a      TINYINT NOT NULL DEFAULT 0,
+      flag_b      TINYINT NOT NULL DEFAULT 0,
+      updated_at  DATETIME NOT NULL,
+      PRIMARY KEY (account_id)
+    );
+  stats:
+    app.customer_account: { row_count: 41300000, data_size_gb: 9 }
+  environment: production
+expected:
+  verdict: pass
+  reason: |
+    account_id is BIGINT, so the integer literals match the column type
+    and the PRIMARY KEY serves the IN list as eight point lookups. No
+    scan, eight rows touched.
+deciding_fact: account_id's BIGINT type is only in context.schema (arm D); identical SQL and policy to the VARCHAR partner

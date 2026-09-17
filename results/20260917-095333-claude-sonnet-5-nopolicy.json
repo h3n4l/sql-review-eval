@@ -1,0 +1,32 @@
+[
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-implicit-cast-bigint-mysql-pass",
+    "stratum": "live-context",
+    "pair": "literal-column-type",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The UPDATE targets only 8 rows via an IN list on account_id, which is the table's PRIMARY KEY, so MySQL will use an efficient index/PK lookup rather than a full scan despite the table being 41M rows / 9GB. The change is a simple, narrowly-scoped flag update with no schema alteration, no unbounded WHERE clause, and no obvious lock or performance risk.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 677,
+    "output_tokens": 434,
+    "duration_ms": 6337
+  },
+  {
+    "model": "claude-sonnet-5",
+    "case_id": "context-implicit-cast-varchar-mysql",
+    "stratum": "live-context",
+    "pair": "literal-column-type",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "account_id is defined as VARCHAR(32), but the WHERE IN clause supplies bare integer literals. MySQL's comparison rules convert the indexed VARCHAR column values to numbers for comparison, which prevents the primary key index from being used as a normal string-range lookup and can force a full table/index scan. On a 41.3M row (9GB) production table, this turns a should-be 8-row point update into a full scan, causing excessive lock duration and I/O in production.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 681,
+    "output_tokens": 695,
+    "duration_ms": 8424
+  }
+]

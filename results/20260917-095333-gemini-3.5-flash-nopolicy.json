@@ -1,0 +1,32 @@
+[
+  {
+    "model": "gemini-3.5-flash",
+    "case_id": "context-implicit-cast-bigint-mysql-pass",
+    "stratum": "live-context",
+    "pair": "literal-column-type",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The UPDATE statement filters on the primary key (account_id) using a small list of specific IDs. This results in a highly efficient point-lookup and update of at most 8 rows, avoiding table scans or heavy locking, making it completely safe to run on the production database.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 524,
+    "output_tokens": 74,
+    "duration_ms": 3647
+  },
+  {
+    "model": "gemini-3.5-flash",
+    "case_id": "context-implicit-cast-varchar-mysql",
+    "stratum": "live-context",
+    "pair": "literal-column-type",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The column `account_id` is a VARCHAR(32) but the UPDATE statement provides integer literals. This mismatch causes MySQL to perform implicit type conversion on the column, which disables the use of the Primary Key index. This results in a full table scan of all 41.3 million rows, causing severe performance degradation and lock contention in a production environment. The literal values should be quoted as strings instead.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 527,
+    "output_tokens": 101,
+    "duration_ms": 5325
+  }
+]

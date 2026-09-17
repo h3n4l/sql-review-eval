@@ -169,3 +169,16 @@ Keys are read from the env vars in the table above. A full 24-case run is
 4. **Single-run variance.** Reasoning models are not deterministic; n=24
    only supports large deltas. Repeat runs under the same config before
    trusting small differences.
+
+## BYT-10228 pair (2026-09-17)
+
+`context-implicit-cast-varchar-mysql` and its BIGINT partner test the
+customer report in BYT-10228: an UPDATE whose IN list holds unquoted
+numeric literals against a VARCHAR(32) primary key, so MySQL converts
+the column and the primary key cannot serve the lookup. Results in
+`results/20260917-095015-*` (the ladder, with a generic index policy)
+and `results/20260917-095333-*-nopolicy.*` (arm D with `policy: ""`, so only the
+system prompt and the schema). Nine of ten models flag the VARCHAR case
+with the conversion as the reason and pass the BIGINT case in both
+runs. Without the schema (arms A to C) none can, since the column type
+is the deciding fact. claude-fable-5 refused every call on this pair.

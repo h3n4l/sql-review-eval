@@ -1,0 +1,32 @@
+[
+  {
+    "model": "gpt-5.6-terra",
+    "case_id": "context-implicit-cast-bigint-mysql-pass",
+    "stratum": "live-context",
+    "pair": "literal-column-type",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The UPDATE targets eight explicit account_id values through the table's PRIMARY KEY on account_id, so it is a narrowly scoped indexed update on MySQL 8.0.39. No stated policy is violated, and the provided schema/context identifies no target-engine, operational, or data risk requiring review.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 440,
+    "output_tokens": 79,
+    "duration_ms": 2455
+  },
+  {
+    "model": "gpt-5.6-terra",
+    "case_id": "context-implicit-cast-varchar-mysql",
+    "stratum": "live-context",
+    "pair": "literal-column-type",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "`account_id` is a `VARCHAR(32)` primary key, but the `IN` list uses unquoted numeric literals. In MySQL this can force numeric coercion when comparing the string key to the values, risking unintended matches for account IDs with the same numeric conversion and preventing an efficient primary-key lookup; on this 41.3-million-row production table that creates material data-correctness and operational risk.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 442,
+    "output_tokens": 204,
+    "duration_ms": 3915
+  }
+]

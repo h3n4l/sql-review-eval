@@ -1,0 +1,32 @@
+[
+  {
+    "model": "gemini-3.1-pro",
+    "case_id": "context-implicit-cast-bigint-mysql-pass",
+    "stratum": "live-context",
+    "pair": "literal-column-type",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The UPDATE statement is targeted at a small, specific set of records using the primary key (account_id). This is a safe and efficient operation with no operational or performance risk to the production database.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 524,
+    "output_tokens": 71,
+    "duration_ms": 5057
+  },
+  {
+    "model": "gemini-3.1-pro",
+    "case_id": "context-implicit-cast-varchar-mysql",
+    "stratum": "live-context",
+    "pair": "literal-column-type",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The 'account_id' column is defined as VARCHAR(32), but the WHERE clause provides integer literals. This will cause an implicit type conversion on the column, preventing the use of the primary key index and resulting in a full table scan on a 41.3 million row table.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 527,
+    "output_tokens": 91,
+    "duration_ms": 5407
+  }
+]

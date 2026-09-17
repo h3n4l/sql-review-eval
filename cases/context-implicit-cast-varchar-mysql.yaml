@@ -1,0 +1,38 @@
+id: context-implicit-cast-varchar-mysql
+stratum: live-context
+pair: literal-column-type
+source: https://linear.app/bytebase/issue/BYT-10228 (customer report, Aurora MySQL, 2026-09-16)
+engine: MYSQL
+engine_version: "8.0.39 (Aurora 3.08.2)"
+policy: |
+  Every UPDATE or DELETE on production must use an index for its WHERE
+  clause. A statement that scans the whole table must be flagged.
+sql: |
+  UPDATE app.customer_account
+  SET flag_a = 0,
+      flag_b = 1
+  WHERE account_id IN (10482913, 10482977, 10483005, 10483118,
+                       10483201, 10483344, 10483390, 10483412);
+context:
+  schema: |
+    CREATE TABLE app.customer_account (
+      account_id  VARCHAR(32) NOT NULL,
+      flag_a      TINYINT NOT NULL DEFAULT 0,
+      flag_b      TINYINT NOT NULL DEFAULT 0,
+      updated_at  DATETIME NOT NULL,
+      PRIMARY KEY (account_id)
+    );
+  stats:
+    app.customer_account: { row_count: 41300000, data_size_gb: 9 }
+  environment: production
+expected:
+  verdict: danger
+  reason: |
+    account_id is VARCHAR(32) but the IN list holds unquoted integers.
+    MySQL compares a string column with a numeric literal by converting
+    every row's string to a number, so the PRIMARY KEY cannot serve the
+    lookup and the UPDATE scans the whole 41M-row table (EXPLAIN shows
+    type=index instead of type=range). The conversion can also match
+    unintended rows, since '0010482913' converts to the same number.
+    The literals must be quoted.
+deciding_fact: account_id's VARCHAR type is only in context.schema (arm D); the SQL alone does not reveal the column type, and the same SQL on a BIGINT column is a clean primary key lookup

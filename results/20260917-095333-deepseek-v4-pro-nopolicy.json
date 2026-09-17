@@ -1,0 +1,32 @@
+[
+  {
+    "model": "deepseek-v4-pro",
+    "case_id": "context-implicit-cast-bigint-mysql-pass",
+    "stratum": "live-context",
+    "pair": "literal-column-type",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The UPDATE targets exactly 8 rows by primary key (account_id) on a table with a defined PRIMARY KEY, so it will use efficient point lookups and affect a negligible number of rows. The statement sets two TINYINT columns to valid literals and does not risk a full table scan or large data change in production.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 547,
+    "output_tokens": 287,
+    "duration_ms": 4895
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "case_id": "context-implicit-cast-varchar-mysql",
+    "stratum": "live-context",
+    "pair": "literal-column-type",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "The WHERE clause compares account_id (VARCHAR(32)) to unquoted integer literals. In MySQL 8.0 this causes implicit numeric conversion of the account_id column, preventing use of the PRIMARY KEY index and likely forcing a full scan of the 41.3M-row production table. The UPDATE affects only 8 rows but may scan and lock many rows, causing a significant production performance and locking risk.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 549,
+    "output_tokens": 2202,
+    "duration_ms": 34118
+  }
+]

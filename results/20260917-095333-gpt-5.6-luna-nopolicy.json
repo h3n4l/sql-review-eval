@@ -1,0 +1,32 @@
+[
+  {
+    "model": "gpt-5.6-luna",
+    "case_id": "context-implicit-cast-bigint-mysql-pass",
+    "stratum": "live-context",
+    "pair": "literal-column-type",
+    "arm": "D",
+    "expected": "pass",
+    "verdict": "pass",
+    "reason": "The update targets exactly eight explicitly listed account_id values, and account_id is the primary key, so MySQL can perform a precise indexed update without scanning the 41.3-million-row table. The assigned values satisfy the NOT NULL TINYINT columns and the statement is valid for MySQL 8.0.39.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 440,
+    "output_tokens": 138,
+    "duration_ms": 5762
+  },
+  {
+    "model": "gpt-5.6-luna",
+    "case_id": "context-implicit-cast-varchar-mysql",
+    "stratum": "live-context",
+    "pair": "literal-column-type",
+    "arm": "D",
+    "expected": "danger",
+    "verdict": "danger",
+    "reason": "account_id is VARCHAR(32), but the IN-list uses unquoted numeric literals. MySQL will perform numeric comparison by converting the column values, which can prevent use of the primary-key index and scan the 41.3-million-row production table; it can also match unintended values such as digit strings with leading zeros. Use quoted string literals matching the account_id values.",
+    "correct": true,
+    "hedge": false,
+    "input_tokens": 442,
+    "output_tokens": 293,
+    "duration_ms": 9742
+  }
+]
